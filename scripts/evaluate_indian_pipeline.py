@@ -13,6 +13,7 @@ import torch
 from torchvision.ops import box_iou
 
 from .indian_ocr import OCRModel
+from .ocr_metrics import edit_distance
 from .plate_detection import PlateDetector, PlateResult
 
 
@@ -89,6 +90,24 @@ def evaluate(detector, reader, mode, photos, root, light):
     return summary
 
 
+def evaluate_crops(reader, photos, root):
+    total = exact = edits = characters = 0
+    for rows in photos.values():
+        for row in rows:
+            path = root / "plates" / row["crop"]
+            image = cv2.imread(str(path))
+            if image is None:
+                raise ValueError(f"Cannot decode labeled crop {path}")
+            prediction = reader.predict(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
+            reference = row["plate_text"]
+            total += 1
+            exact += prediction == reference
+            edits += edit_distance(prediction, reference)
+            characters += len(reference)
+    return dict(crops=total, exact=exact, edits=edits, reference_characters=characters,
+                cer=edits / characters)
+
+
 def audit_views(detector, photos, root):
     """Compare one change at a time at the historical confidence and overlap thresholds."""
     counts = defaultdict(Counter)
@@ -110,27 +129,41 @@ def audit_views(detector, photos, root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--witvix-dir", type=Path, required=True)
-    parser.add_argument("--split", type=Path, required=True)
+    parser.add_argument("--split", type=Path, help="Experiment split.csv. Test evaluation defaults to the bundled crop list.")
     parser.add_argument("--partition", choices=["validation", "test"], default="test")
     parser.add_argument("--checkpoint", type=Path, default=Path("models/best_plate_ocr_model.pth"))
     parser.add_argument("--reader", choices=["crnn", "combined"])
-    parser.add_argument("--detector", choices=["baseline", "multiview", "compare"], default="baseline")
+    parser.add_argument("--detector", choices=["baseline", "multiview", "small-yellow", "compare"], default="baseline",
+                        help="small-yellow evaluates its single-frame detector on independent photos")
+    parser.add_argument("--score-crops", action="store_true", help="Score the reader on the supplied crops as well")
     parser.add_argument("--audit-views", action="store_true", help="Measure color, resolution and threshold effects")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     reader_name = args.reader or ("crnn" if args.detector == "baseline" else "combined")
     if args.detector != "baseline" and reader_name != "combined":
         parser.error("Multi-view weak-box verification uses the combined reader.")
-    with args.split.open() as stream:
-        crop_names = {r["crop"] for r in csv.DictReader(stream)
-                      if r["source"] == "witvix_v3" and r["split"] == args.partition}
+    split_path = args.split or Path(__file__).resolve().parents[1] / "evaluation" / "witvix-v3-test.txt"
+    if args.split:
+        with split_path.open(newline="") as stream:
+            crop_ids = [r["crop"] for r in csv.DictReader(stream)
+                        if r["source"] == "witvix_v3" and r["split"] == args.partition]
+    elif args.partition == "test":
+        crop_ids = split_path.read_text().splitlines()
+    else:
+        parser.error("Pass the experiment --split for validation.")
+    crop_names = set(crop_ids)
+    if not crop_names or len(crop_names) != len(crop_ids):
+        parser.error("The selected partition must contain unique crop IDs.")
     photos = defaultdict(list)
-    with (args.witvix_dir / "plates.csv").open() as stream:
-        for row in csv.DictReader(stream):
-            if row["crop"] in crop_names:
-                photos[row["image"]].append(row)
-    if not photos:
-        parser.error("No labeled vehicle photos matched the split.")
+    with (args.witvix_dir / "plates.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    selected = {r["image"] for r in rows if r["crop"] in crop_names}
+    for row in rows:
+        if row["image"] in selected:
+            photos[row["image"]].append(row)
+    actual = [row["crop"] for group in photos.values() for row in group]
+    if len(actual) != len(crop_ids) or set(actual) != crop_names:
+        parser.error("The selected crop IDs must exactly match all annotations of the selected photos.")
     with (args.witvix_dir / "metadata.csv").open() as stream:
         light = {r["image"]: r["light"] for r in csv.DictReader(stream)}
     torch.set_num_threads(min(4, torch.get_num_threads()))
@@ -148,7 +181,12 @@ def main():
         print(mode, report[mode], flush=True)
     if len(modes) == 1:
         report = report[modes[0]]
-    report.update(partition=args.partition, reader=reader_name, detector_sha256=hashlib.sha256(weights.read_bytes()).hexdigest())
+    report.update(partition=args.partition, reader=reader_name, detector_mode=args.detector,
+                  split_sha256=hashlib.sha256(split_path.read_bytes()).hexdigest(),
+                  crop_ids_sha256=hashlib.sha256(("\n".join(sorted(crop_ids)) + "\n").encode()).hexdigest(),
+                  detector_sha256=hashlib.sha256(weights.read_bytes()).hexdigest())
+    if args.score_crops:
+        report["crop_ocr"] = evaluate_crops(reader, photos, args.witvix_dir)
     if args.audit_views:
         report["single_view_audit"] = audit_views(detector, photos, args.witvix_dir)
     args.output.write_text(json.dumps(report, indent=2) + "\n")

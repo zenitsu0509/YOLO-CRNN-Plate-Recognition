@@ -17,6 +17,17 @@ class PlateResult:
     decision: str
 
 
+def yellow_background(image, bbox):
+    height, width = image.shape[:2]
+    x, y, right, bottom = (round(float(v)) for v in bbox)
+    crop = image[max(0, y):min(height, bottom), max(0, x):min(width, right)]
+    if not crop.size:
+        return False
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    yellow = cv2.inRange(hsv, (8, 35, 55), (42, 255, 255))
+    return cv2.countNonZero(yellow) >= 0.45 * yellow.size
+
+
 class PlateDetector:
     def __init__(self, checkpoint="models/yolov8_3e.pt"):
         self.model = YOLO(checkpoint)
@@ -25,15 +36,28 @@ class PlateDetector:
         boxes = self.model(image, imgsz=size, conf=confidence, verbose=False)[0].boxes
         return torch.cat((boxes.xyxy, boxes.conf[:, None]), dim=1).cpu()
 
-    def candidates(self, image):
+    def candidates(self, image, *, small_yellow=False):
         height, width = image.shape[:2]
         short_height = max(1, round(height / 1.4))
         wide = cv2.resize(image, (width, short_height), interpolation=cv2.INTER_AREA)
         native = self.single_view(image, 640, 0.10)
-        inverted = self.single_view(cv2.bitwise_not(image), 640, 0.015)
+        inverted_image = cv2.bitwise_not(image)
+        inverted = self.single_view(inverted_image, 640, 0.015)
         stretched = self.single_view(cv2.bitwise_not(wide), 800, 0.015)
         stretched[:, [1, 3]] *= height / short_height
         views = [native, inverted, stretched]
+        if small_yellow:
+            # Test both orientations for short lines of dark characters. OCR still sees the original.
+            for scale, size, mirror in ((1.5, 960, False), (2.0, 800, True)):
+                tall = cv2.resize(inverted_image, (width, round(height * scale)))
+                if mirror:
+                    tall = cv2.flip(tall, 1)
+                extra = self.single_view(tall, size, 0.02)
+                if mirror:
+                    extra[:, [0, 2]] = width - extra[:, [2, 0]]
+                extra[:, [1, 3]] *= height / tall.shape[0]
+                indices = [i for i, box in enumerate(extra) if yellow_background(image, box[:4])]
+                views.append(extra[indices])
         boxes = torch.cat(views)
         keep = nms(boxes[:, :4], boxes[:, 4], 0.45)
         if not len(keep):
@@ -56,8 +80,8 @@ class PlateDetector:
     def read(self, image, reader, mode="multiview"):
         if mode == "baseline":
             candidates = [(b[:4].tolist(), float(b[4]), True) for b in self.single_view(image)]
-        elif mode == "multiview":
-            candidates = self.candidates(image)
+        elif mode in ("multiview", "small-yellow"):
+            candidates = self.candidates(image, small_yellow=mode == "small-yellow")
         else:
             raise ValueError(f"Unknown detector mode: {mode}")
         height, width = image.shape[:2]
@@ -85,7 +109,7 @@ class PlateDetector:
                 if transfer_score >= 0.88 and (COMMON_FORMAT.fullmatch(text) or len(families) >= 2):
                     decision = "ocr"
             # A high box score or reader agreement can also occur on painted words.
-            if mode == "multiview" and text and not any(c.isdigit() for c in text):
+            if mode != "baseline" and text and not any(c.isdigit() for c in text):
                 decision = "rejected"
             results.append(PlateResult(tuple(coords), score, text, decision))
         return results

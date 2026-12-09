@@ -19,22 +19,24 @@ python gradio_app.py
 | --- | --- |
 | Vehicle photo | Choose the Maruti Suzuki Celerio, Honda Activa scooter or commercial truck to see detected boxes and readings. |
 | Plate crop | Choose a matching crop or upload your own to test OCR independently of detection. |
-| Video tracking | Select **Run road car demo** for the 193-frame clip or **Run webcam replay** for the 33-frame recording. You can also upload footage or record with the camera, stop recording, then select **Track plates**. Download the annotated video and per-track CSV. |
+| Video tracking | Select **Run road car demo** for the 193-frame clip or **Run webcam replay** for the 33-frame recording. You can also upload footage or record with the camera, stop recording, then select **Track plates**. Select **Recover small yellow plates** for distant commercial registrations. Download the annotated video and per-track CSV. |
 
 The detector and demo files ship with the repository. The first run needs internet access to fetch the Indian CRNN and checksum-verified ONNX reader assets. Subsequent inference can use the local copies. Camera capture requires browser permission on localhost or HTTPS. [Image credits](images/indian/CREDITS.md) · [Video credits and replay details](examples/video/README.md)
 
-## Benchmark results
+## Test-set results
 
-The two full-photo columns use the same YOLO weights, OCR ensemble and test photos. The baseline runs YOLO once on the original image. The default adds two inverted views and OCR verification.
+These scores use the fixed WitVix v3 test partition of 70 Indian truck photos with 85 labeled plates. The test registrations are disjoint from the model-development partitions. A localized plate counts at intersection over union (IoU) ≥ 0.50. An end-to-end success also requires the complete registration to match. [Test manifest](evaluation/witvix-v3-test.txt)
 
-| Measure on full vehicle photos | Single pass | Default pipeline |
-| --- | ---: | ---: |
-| Plate localization at IoU ≥ 0.50 | 16/85 (18.8%) | 72/85 (84.7%) |
-| Detection precision | 16/23 (69.6%) | 72/80 (90.0%) |
-| Correct box and exact registration | 13/85 (15.3%) | 60/85 (70.6%) |
-| Median time per photo, local CPU | 19.4 ms | 248.5 ms |
+| Current configuration | Localization recall | Detection precision | Exact end-to-end reads |
+| --- | ---: | ---: | ---: |
+| Default Indian photo pipeline | 72/85 (84.7%) | 72/80 (90.0%) | **60/85 (70.6%)** |
+| Small-yellow detector, single-frame stage | 75/85 (88.2%) | 75/85 (88.2%) | **58/85 (68.2%)** |
 
-On the **85 labeled crops**, the ensemble made **34 character edits across 823 reference characters (4.13% CER)**. In the **video pilot**, it tracked the daylight car across all 193 frames and missed all five annotated tracks in the rainy traffic clip. The photo benchmark primarily covers commercial vehicles. The car, scooter and webcam examples demonstrate the interface. [Benchmark methods, comparisons and reproduction](BENCHMARKS.md) · [Machine-readable results](evaluation/results.json)
+Given the 85 labeled crops directly, the OCR ensemble read **72/85** exactly and made **34 character edits across 823 reference characters (4.13% CER)**. On a separate local sample of 1,000 Chinese CCPD photos, the raw YOLO detector localized 1,000/1,000 reference boxes with six extra predictions. Those CCPD results measure source-domain localization. [Benchmark methods and reproduction](BENCHMARKS.md) · [Machine-readable scores](evaluation/test-results.json)
+
+On an external RideSafe-400 sample, the small-yellow tracker matched **0/302 annotated motorcycle plate boxes** across 72 labeled frame positions in three clips. The median reference plate was 16.4 pixels tall. [Video test protocol and per-clip results](BENCHMARKS.md#external-video-evaluation-on-ridesafe-400)
+
+The road and rainy demo clips were used during development. Their before-and-after results document changes to the tracker. [Development comparison](evaluation/video/README.md#small-yellow-plate-recovery)
 
 ## Run from the command line
 

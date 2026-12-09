@@ -53,13 +53,16 @@ def evaluate(labels, run):
         pred_by_frame[int(row["frame"])].append(row)
     pair_counts = Counter()
     previous = {}
+    unmatched_predictions = 0
     switches = 0
     for frame, refs in sorted(truth_by_frame.items()):
         preds = pred_by_frame[frame]
         if not preds:
             continue
         overlaps = np.array([[iou(a, b) for b in preds] for a in refs])
-        for i, j in assignments(overlaps, 0.5):
+        pairs = assignments(overlaps, 0.5)
+        unmatched_predictions += len(preds) - len(pairs)
+        for i, j in pairs:
             ref, pred = refs[i]["track_id"], preds[j]["track_id"]
             pair_counts[ref, pred] += 1
             if ref in previous and previous[ref] != pred:
@@ -70,7 +73,11 @@ def evaluate(labels, run):
     metrics = dict(labeled_tracks=len(truth_ids), labeled_boxes=len(labels),
                    matched_boxes=sum(pair_counts.values()), missed_tracks=len(truth_ids) - len(previous),
                    observed_id_switches=switches, readable_tracks=sum(bool(v) for v in expected.values()),
-                   first_read_exact=0, voted_text_exact=0)
+                   first_read_exact=0, voted_text_exact=0,
+                   unmatched_predictions_on_labeled_frames=unmatched_predictions,
+                   predicted_ids_without_labeled_match=len(results) - len({p for _, p in pair_counts}),
+                   matched_boxes_by_reference={ref: sum(pair_counts[ref, p] for p in pred_ids)
+                                               for ref in truth_ids})
     for i, j in assignments(counts, 1):
         ref, pred = truth_ids[i], pred_ids[j]
         for field in ("first_read", "voted_text"):

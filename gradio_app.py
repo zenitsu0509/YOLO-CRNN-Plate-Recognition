@@ -65,6 +65,9 @@ def build_demo():
                                  height=320)
                 playback = gr.Video(label="Tracked plates", interactive=False,
                                     show_download_button=True, height=320)
+            recover_yellow = gr.Checkbox(label="Recover small yellow plates", value=False,
+                                         interactive=not bool(override),
+                                         info="Uses additional detector views and checks adjacent frames.")
             track = gr.Button("Track plates", variant="primary")
             summary = gr.Markdown()
             readings = gr.Dataframe(headers=["Track ID", "Voted plate", "Frames observed", "First frame", "Last frame"],
@@ -72,7 +75,7 @@ def build_demo():
                                     row_count=(0, "dynamic"), interactive=False, label="Readings by track")
             download = gr.File(label="Download track CSV", interactive=False)
 
-            def process_clip(source, progress=gr.Progress()):
+            def process_clip(source, small_yellow=False, progress=gr.Progress()):
                 if not source:
                     raise gr.Error("Upload, record, or load a video first.")
 
@@ -85,7 +88,8 @@ def build_demo():
                     progress(0, desc="Starting plate tracking")
                     try:
                         metrics = track_video(Path(source), output, 1, detector, ocr,
-                                              mode=detector_mode, on_progress=update)
+                                              mode="small-yellow" if small_yellow and not override else detector_mode,
+                                              on_progress=update)
                     except (OSError, ValueError, cv2.error) as exc:
                         raise gr.Error("Could not process this clip. Try a playable MP4 or a new recording.") from exc
                     progress(0.95, desc="Preparing video playback")
@@ -109,8 +113,8 @@ def build_demo():
             replay_loaded = replay.click(lambda: str(VIDEOS / "webcam-replay.webm"), None, video,
                                          api_name="load_webcam_replay")
             for loaded in (road_loaded, replay_loaded):
-                loaded.success(process_clip, video, results, api_name=False, concurrency_id="models")
-            track.click(process_clip, video, results,
+                loaded.success(process_clip, [video, recover_yellow], results, api_name=False, concurrency_id="models")
+            track.click(process_clip, [video, recover_yellow], results,
                         api_name="track_video", concurrency_id="models")
         with gr.Tab("Plate crop"):
             with gr.Row():

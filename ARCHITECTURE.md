@@ -52,12 +52,16 @@ The selector ranks complete candidate strings using a common-format feature, con
 
 Each video starts a fresh ByteTrack instance. Accepted detections enter the high-confidence association stage. Rejected candidates below the high threshold can still bridge an existing track if they clear the low threshold. Only accepted, nonempty readings vote. The most frequent complete string wins for each ID, with ties resolved by the earliest observation. [Tracker and writer](scripts/track_plates.py)
 
+For distant commercial vehicles, the video CLI and Gradio offer an optional small-yellow-plate mode. It adds two color-inverted YOLO views with frame height multiplied by 1.5 and 2.0, evaluated at sizes 960 and 800 respectively. The second view is mirrored horizontally. Boxes are mapped back to source coordinates and join the usual merge only when at least 45% of their pixels fall within the yellow HSV range. OCR reads the original frame.
+
+A weak candidate with detector confidence ≥ 0.05, a yellow background and OCR showing a letter and at least two digits can gain the `temporal` decision. It must overlap an eligible proposal from the preceding sampled frame at IoU ≥ 0.35. Only common-format readings from these temporally confirmed boxes vote. The history resets on an empty set of eligible boxes and at the start of every video. [Paired video evaluation](evaluation/video/README.md#small-yellow-plate-recovery)
+
 | Output file | Contents |
 | --- | --- |
 | `annotated.mp4` | Silent video with boxes, IDs and the leading reading at each sampled frame. |
 | `observations.csv` | Source frame number (zero-based), track ID, box in source pixels, raw detector confidence, decision and accepted text. |
 | `tracks.csv` | First/last source frame, observation and reading counts, first nonempty reading and final voted text for each ID. |
-| `run.json` | Source FPS, stride, source and processed frame counts, track count, elapsed time and processed FPS. |
+| `run.json` | Detector mode, source FPS, stride, source and processed frame counts, track count, elapsed time and processed FPS. |
 
 The CLI expects constant-frame-rate video. At stride 5 it processes every fifth frame and writes the annotated video at one fifth of the source frame rate. The Gradio camera path processes a completed recording and re-encodes the result for browser playback. [Gradio app](gradio_app.py)
 
@@ -71,4 +75,4 @@ The original Indian CRNN supplies the CRNN candidate in the default ensemble. A 
 | Image CLI with `--detector baseline` | One original-color pass at size 640 and confidence 0.50, with five pixels of crop padding. The default Indian reader remains the ensemble. |
 | Image CLI with `--ocr crnn` or just `--checkpoint PATH` | Standalone Indian CRNN and baseline detection. Set `PLATE_OCR_CHECKPOINT=PATH` when launching Gradio to use this configuration there. |
 | Image CLI with `--ocr ccpd` | Single-pass detector with the bundled Chinese-plate CRNN. The [historical CCPD report](ccpd_evaluation_results.json) covers this workflow. |
-| Video CLI | Multiview YOLO, the default Indian ensemble and ByteTrack, with configurable frame stride. |
+| Video CLI | Multiview YOLO, the default Indian ensemble and ByteTrack, with configurable frame stride and optional `--small-yellow-plates` recovery. |

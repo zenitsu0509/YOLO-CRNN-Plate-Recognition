@@ -297,5 +297,166 @@
         "2": 3
       }
     }
+  },
+  "small_yellow_plate_comparison": {
+    "baseline_git_commit": "5e857da",
+    "design": "Development comparison on the same two clips, stride 1, IoU >= 0.50 on sparse labeled keyframes; same YOLO and OCR weights.",
+    "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69",
+    "rain_proposal_audit": {
+      "multiview": {
+        "bus": {
+          "labeled": 3,
+          "proposed": 2,
+          "accepted": 0
+        },
+        "rickshaw-1": {
+          "labeled": 3,
+          "proposed": 3,
+          "accepted": 0
+        },
+        "rickshaw-2": {
+          "labeled": 2,
+          "proposed": 0,
+          "accepted": 0
+        },
+        "rickshaw-3": {
+          "labeled": 8,
+          "proposed": 5,
+          "accepted": 0
+        },
+        "rickshaw-4": {
+          "labeled": 4,
+          "proposed": 0,
+          "accepted": 0
+        }
+      },
+      "small-yellow": {
+        "bus": {
+          "labeled": 3,
+          "proposed": 3,
+          "accepted": 1
+        },
+        "rickshaw-1": {
+          "labeled": 3,
+          "proposed": 3,
+          "accepted": 3
+        },
+        "rickshaw-2": {
+          "labeled": 2,
+          "proposed": 2,
+          "accepted": 0
+        },
+        "rickshaw-3": {
+          "labeled": 8,
+          "proposed": 8,
+          "accepted": 3
+        },
+        "rickshaw-4": {
+          "labeled": 4,
+          "proposed": 0,
+          "accepted": 0
+        }
+      }
+    },
+    "paired_runs": {
+      "rain": {
+        "source_sha256": "0703c7673a0822dfc3cbe5465dca62a268cf55b5852c5d89739b2d54538cd690",
+        "multiview": {
+          "stride": 1,
+          "source_frames": 302,
+          "processed_frames": 302,
+          "track_count": 0,
+          "elapsed_seconds": 25.46390049997717,
+          "processed_fps": 11.85992695817637,
+          "labeled_tracks": 5,
+          "labeled_boxes": 20,
+          "matched_boxes": 0,
+          "missed_tracks": 5,
+          "observed_id_switches": 0,
+          "readable_tracks": 2,
+          "first_read_exact": 0,
+          "voted_text_exact": 0,
+          "unmatched_predictions_on_labeled_frames": 0,
+          "predicted_ids_without_labeled_match": 0,
+          "matched_boxes_by_reference": {
+            "bus": 0,
+            "rickshaw-1": 0,
+            "rickshaw-2": 0,
+            "rickshaw-3": 0,
+            "rickshaw-4": 0
+          }
+        },
+        "small-yellow": {
+          "stride": 1,
+          "source_frames": 302,
+          "processed_frames": 302,
+          "track_count": 8,
+          "elapsed_seconds": 65.9620615420863,
+          "processed_fps": 4.5783893489640635,
+          "labeled_tracks": 5,
+          "labeled_boxes": 20,
+          "matched_boxes": 14,
+          "missed_tracks": 1,
+          "observed_id_switches": 0,
+          "readable_tracks": 2,
+          "first_read_exact": 0,
+          "voted_text_exact": 1,
+          "unmatched_predictions_on_labeled_frames": 2,
+          "predicted_ids_without_labeled_match": 4,
+          "matched_boxes_by_reference": {
+            "bus": 2,
+            "rickshaw-1": 3,
+            "rickshaw-2": 2,
+            "rickshaw-3": 7,
+            "rickshaw-4": 0
+          }
+        }
+      },
+      "road": {
+        "source_sha256": "025dd7100a387e5cc89eef599c325b8ead737f88ece662dc5cdbf16d3b1770c7",
+        "multiview": {
+          "stride": 1,
+          "source_frames": 193,
+          "processed_frames": 193,
+          "track_count": 1,
+          "elapsed_seconds": 26.189399083028547,
+          "processed_fps": 7.369393982203636,
+          "labeled_tracks": 1,
+          "labeled_boxes": 7,
+          "matched_boxes": 7,
+          "missed_tracks": 0,
+          "observed_id_switches": 0,
+          "readable_tracks": 1,
+          "first_read_exact": 1,
+          "voted_text_exact": 1,
+          "unmatched_predictions_on_labeled_frames": 0,
+          "predicted_ids_without_labeled_match": 0,
+          "matched_boxes_by_reference": {
+            "car": 7
+          }
+        },
+        "small-yellow": {
+          "stride": 1,
+          "source_frames": 193,
+          "processed_frames": 193,
+          "track_count": 1,
+          "elapsed_seconds": 46.34002825000789,
+          "processed_fps": 4.164865825259119,
+          "labeled_tracks": 1,
+          "labeled_boxes": 7,
+          "matched_boxes": 7,
+          "missed_tracks": 0,
+          "observed_id_switches": 0,
+          "readable_tracks": 1,
+          "first_read_exact": 1,
+          "voted_text_exact": 1,
+          "unmatched_predictions_on_labeled_frames": 0,
+          "predicted_ids_without_labeled_match": 0,
+          "matched_boxes_by_reference": {
+            "car": 7
+          }
+        }
+      }
+    }
   }
 }

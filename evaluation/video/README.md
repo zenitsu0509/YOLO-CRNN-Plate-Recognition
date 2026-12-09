@@ -31,3 +31,46 @@ Each labeled keyframe uses one-to-one box matching at IoU ≥ 0.50. A missed tra
 On the two distinct labeled clips, voting and the first reading each scored 1/3 across readable tracks. The road run maintained the same ID for the foreground car across all 193 frames. The initial implementation also produced two IDs for the words KERALA and KASHMIR on the rear window. Both were weak detector proposals that two OCR readers transcribed identically. The current multiview pipeline requires a digit in any nonempty transcription. This removed both false tracks. The repeat run returned only the labeled car, with the correct voted reading across 193 observations. On the rainy clip, the detector proposed boxes at IoU ≥ 0.50 for 10 of 20 labeled observations, but every matching proposal failed the pipeline’s acceptance rules. ByteTrack therefore had no accepted plate to start a track. With zero matches on that clip, ID continuity could not be assessed.
 
 On the separate Bengaluru night video the tracker returned zero IDs across 204 processed frames (one in six), at 15.0 processed FPS. This is a glare and distance stress test without transcription ground truth. The timings measure decoding, inference, tracking and annotated video writing on a local CPU after model initialization. They vary with hardware and system load. [Aggregate results for these runs](../results.json) · [Photo and crop benchmarks](../../BENCHMARKS.md)
+
+## Small yellow plate recovery
+
+The default detector missed every labeled track on the rainy 640 × 360 recording. We audited each annotated frame before ByteTrack. At IoU ≥ 0.50 the detector proposed 10 of 20 labeled boxes. All 10 failed the per-frame visual and OCR acceptance checks. Two rickshaws had no matching proposals at all. For example, at frame 5 the bus had a proposal at IoU 0.84 and detector confidence 0.023.
+
+The optional recovery mode adds vertically enlarged and mirrored views using the same CCPD weights. Repeated, overlapping yellow candidates can start a track even when a single frame has weak evidence. OCR still reads the original pixels. The settings were developed using this rainy footage. [Implementation details](../../ARCHITECTURE.md#tracking-and-exports)
+
+| Rainy reference | Labeled boxes | Original proposals | Recovery proposals | Accepted on single-frame evidence in recovery | Matched by final tracker |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bus | 3 | 2 | 3 | 1 | 2 |
+| Rickshaw 1 | 3 | 3 | 3 | 3 | 3 |
+| Rickshaw 2 | 2 | 0 | 2 | 0 | 2 |
+| Rickshaw 3 | 8 | 5 | 8 | 3 | 7 |
+| Rickshaw 4 | 4 | 0 | 0 | 0 | 0 |
+| **Total** | **20** | **10** | **16** | **7** | **14** |
+
+We processed every frame in each clip with both configurations, matching predictions to the original labels. A track counts as found when it matches at least one labeled keyframe. Voted OCR is exact only if the entire registration matches the readable reference assigned to that ID.
+
+| Clip and mode | Tracks found | Keyframe boxes matched | Voted OCR exact | Total predicted IDs | IDs without a labeled match | Processed FPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rain, default | 0/5 | 0/20 | 0/2 | 0 | 0 | 11.9 |
+| Rain, recovery | **4/5** | **14/20** | **1/2** | 8 | 4 | 4.6 |
+| Daylight, default | 1/1 | 7/7 | 1/1 | 1 | 0 | 7.4 |
+| Daylight, recovery | 1/1 | 7/7 | 1/1 | 1 | 0 | 4.2 |
+
+Recovery found the bus and three rickshaws without an observed ID switch on matched keyframes. The third rickshaw’s voted registration was correct. The bus reading was incomplete. The fourth rickshaw’s labeled box was 46–56 pixels wide and 18–21 pixels high. Even with the extra views, YOLO produced no matching box on its four labeled frames. Four predicted IDs never matched an annotation, and two predicted boxes were unmatched on annotated frames. The sparse annotations cannot establish whether all four IDs were false positives. The daylight car kept a single ID for 193 frames. [Machine-readable results](../results.json)
+
+Run the audit and repeat the paired test from the repository root. Each tracker command requires a new output directory. Set `RAIN` to the downloaded clip listed above.
+
+```bash
+RAIN=/path/to/rain.mp4
+python -m scripts.audit_video_proposals "$RAIN" evaluation/video/rain.csv
+python -m scripts.audit_video_proposals "$RAIN" evaluation/video/rain.csv --small-yellow-plates
+
+for name in rain road; do
+  clip="$RAIN"
+  if [ "$name" = road ]; then clip=examples/video/road.mp4; fi
+  python -m scripts.track_plates "$clip" --output "results/${name}-default"
+  python -m scripts.track_plates "$clip" --small-yellow-plates --output "results/${name}-recovery"
+  python -m scripts.evaluate_plate_tracks "evaluation/video/${name}.csv" "results/${name}-default"
+  python -m scripts.evaluate_plate_tracks "evaluation/video/${name}.csv" "results/${name}-recovery"
+done
+```

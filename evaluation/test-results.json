@@ -1,0 +1,205 @@
+{
+  "scope": "Frozen inference, scored against dataset annotations. Development clips are reported separately.",
+  "sources_sha256": {
+    "scripts/plate_detection.py": "d540e3378a6c3e8e84f61278842f4c0192a8ebfe2005b1afa1e4ab40adbf0a08",
+    "scripts/plate_reader.py": "80e11eee2c49391071fd497dacb17f87e9949f34b7353a63ccca834589c591e2",
+    "scripts/indian_ocr.py": "174b08717b6157ee95fdb479c4d3c6b46fd23c9c943b8fd8f3e56ed74b645a87",
+    "scripts/reader_selection.py": "667c5ca4b4d3da1611ddd20c8451071e75c072a6a7e1019cfdd48838c0c86790",
+    "scripts/reader_weights.json": "a1a3c2d9c7932a3d35c99d96c3bf9cf1589ee0fd206eb09dbdfed5ba52c63417",
+    "scripts/track_plates.py": "0eb0c74b10f7a641f38e8bed904b5c3f2ee48a2c7462b6d1b27b1ddd05bcd2e9"
+  },
+  "checkpoints_sha256": {
+    "models/yolov8_3e.pt": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69",
+    "models/best_plate_ocr_model.pth": "1af30f5d62f97031556809236b1d0c2a2541ee5a5bbc32a1e041f4f7ba74ac52"
+  },
+  "witvix_v3": {
+    "manifest": "evaluation/witvix-v3-test.txt",
+    "manifest_sha256": "d1badb305dba62b4f9fce9e7ce78900b74103a1c3014cc553bc405c4d58a709c",
+    "split_method": "Seed 42, grouped by registration; test reused across previous project iterations.",
+    "overlap_audit": {
+      "test_registration_overlap_with_train_validation": 0,
+      "test_registration_overlap_with_original_ocr_pool": 0,
+      "test_photo_sha256_overlap_with_train_validation": 0
+    },
+    "default": {
+      "photos": 70,
+      "annotated_plates": 85,
+      "detected_boxes": 80,
+      "iou_threshold": 0.5,
+      "matched_boxes": 72,
+      "false_positives": 8,
+      "missed_plates": 13,
+      "precision": 0.9,
+      "recall": 0.8470588235294118,
+      "detected_and_read_exactly": 60,
+      "end_to_end_exact_match": 0.7058823529411765,
+      "candidate_boxes": 165,
+      "visual_only_boxes": 65,
+      "visual_only_matches": 58,
+      "layout": {
+        "two_line": {
+          "total": 57,
+          "matched": 49,
+          "exact": 44
+        },
+        "single_line": {
+          "total": 28,
+          "matched": 23,
+          "exact": 16
+        }
+      },
+      "light": {
+        "day": {
+          "total": 54,
+          "matched": 47,
+          "exact": 42
+        },
+        "night": {
+          "total": 31,
+          "matched": 25,
+          "exact": 18
+        }
+      },
+      "median_detector_and_ocr_ms": 309.7,
+      "partition": "test",
+      "reader": "combined",
+      "detector_mode": "multiview",
+      "split_sha256": "d1badb305dba62b4f9fce9e7ce78900b74103a1c3014cc553bc405c4d58a709c",
+      "crop_ids_sha256": "d1badb305dba62b4f9fce9e7ce78900b74103a1c3014cc553bc405c4d58a709c",
+      "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69",
+      "crop_ocr": {
+        "crops": 85,
+        "exact": 72,
+        "edits": 34,
+        "reference_characters": 823,
+        "cer": 0.041312272174969626
+      }
+    },
+    "small_yellow_frame_stage": {
+      "photos": 70,
+      "annotated_plates": 85,
+      "detected_boxes": 85,
+      "iou_threshold": 0.5,
+      "matched_boxes": 75,
+      "false_positives": 10,
+      "missed_plates": 10,
+      "precision": 0.8823529411764706,
+      "recall": 0.8823529411764706,
+      "detected_and_read_exactly": 58,
+      "end_to_end_exact_match": 0.6823529411764706,
+      "candidate_boxes": 190,
+      "visual_only_boxes": 75,
+      "visual_only_matches": 68,
+      "layout": {
+        "two_line": {
+          "total": 57,
+          "matched": 51,
+          "exact": 39
+        },
+        "single_line": {
+          "total": 28,
+          "matched": 24,
+          "exact": 19
+        }
+      },
+      "light": {
+        "day": {
+          "total": 54,
+          "matched": 48,
+          "exact": 40
+        },
+        "night": {
+          "total": 31,
+          "matched": 27,
+          "exact": 18
+        }
+      },
+      "median_detector_and_ocr_ms": 442.4,
+      "partition": "test",
+      "reader": "combined",
+      "detector_mode": "small-yellow",
+      "split_sha256": "d1badb305dba62b4f9fce9e7ce78900b74103a1c3014cc553bc405c4d58a709c",
+      "crop_ids_sha256": "d1badb305dba62b4f9fce9e7ce78900b74103a1c3014cc553bc405c4d58a709c",
+      "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69"
+    }
+  },
+  "ccpd_1k_local_detector_only": {
+    "photos": 1000,
+    "annotated_plates": 1000,
+    "predictions": 1006,
+    "matched_boxes": 1000,
+    "false_positives": 6,
+    "missed_plates": 0,
+    "precision": 0.9940357852882704,
+    "recall": 1.0,
+    "iou_threshold": 0.5,
+    "confidence": 0.5,
+    "input_size": 640,
+    "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69",
+    "sorted_filename_content_manifest_sha256": "579a5b9c9041cd676a5cd0c467ec52ba8979a7a52c1a2b84949a377c1df1e22b"
+  },
+  "ridesafe_400_sample": {
+    "release": "https://huggingface.co/datasets/pangjing/RideSafe-400/tree/658bb82cd21909201014cc8752c33135f0650183",
+    "video_archive": "videoset1_videos_part1.zip",
+    "xml_archive": "videoset1_xml_annots_with_rider_motor_poly.zip",
+    "selection": "Sorted filename indices 0, 24, 49. Center 120 consecutive decoded frames from each clip before inspecting predictions.",
+    "publisher_test_split_membership_verified": false,
+    "track_identity_score": null,
+    "ocr_accuracy": null,
+    "raw_video_sha256": {
+      "20211109123408_0060": "b4f53e6eaf5135d922cd2e1c19bf1bea5fcbf3b733eebc9b5b7fd0638f72683a",
+      "20211109155657_0060": "624b139742b80810bfee7991e51329f86d81248d833713003b9279f615061e89",
+      "20211125115351_0060": "ad39c5b21f902a7a058a3c360f10522523c5f35f79dd2c8d9eff6e9b03ca9ca3"
+    },
+    "mode": "small-yellow",
+    "stride": 1,
+    "iou": 0.5,
+    "clips": {
+      "20211109123408_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "f455c4266527c0a7d361402400d71ecce8908082e0ddc52940966b5f7539b658",
+        "annotation_sha256": "5b484e19ae994367747445eb1ee5f65804721aa399c1e39c80dcabc6609ffc0e",
+        "annotated_frames": 24,
+        "reference_boxes": 132,
+        "matched_boxes": 0,
+        "tracker_boxes_on_annotated_frames": 0,
+        "readable_reference_boxes": 0,
+        "matched_and_read_exactly": 0
+      },
+      "20211109155657_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "8d47421575230df8cccb7adcdb7f8e5d2854f750ebbac79f005d2d48ec3e57e1",
+        "annotation_sha256": "5ebb49db011e4e44296c2b7cef69c651b688db55691062bf869a43011fabdc68",
+        "annotated_frames": 24,
+        "reference_boxes": 0,
+        "matched_boxes": 0,
+        "tracker_boxes_on_annotated_frames": 1,
+        "readable_reference_boxes": 0,
+        "matched_and_read_exactly": 0
+      },
+      "20211125115351_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "4fe4f7a801a9b7400ae3a8475d47a5514688155ab65fd4fcd0308c8e02da2d97",
+        "annotation_sha256": "edd2db81607c673710c944166fcf038b5ded34fc2b96d79849270789b954234b",
+        "annotated_frames": 24,
+        "reference_boxes": 170,
+        "matched_boxes": 0,
+        "tracker_boxes_on_annotated_frames": 5,
+        "readable_reference_boxes": 0,
+        "matched_and_read_exactly": 0
+      }
+    },
+    "totals": {
+      "annotated_frames": 72,
+      "reference_boxes": 302,
+      "matched_boxes": 0,
+      "tracker_boxes_on_annotated_frames": 6,
+      "readable_reference_boxes": 0,
+      "matched_and_read_exactly": 0,
+      "box_recall": 0.0
+    }
+  }
+}
