@@ -1,155 +1,56 @@
-# Indian number plate detection and recognition
+# Indian number plate detection, recognition and tracking
 
-The detector is a YOLOv8n model fine-tuned for three epochs on CCPD vehicle photos. Full-photo inference runs the same detector on the original image and two color-inverted views. The plate reader always receives original-color pixels. The Gradio app and the CLI read each crop with three trained models. The Indian CRNN handles familiar plate styles, the FastPlateOCR compact convolutional transformer (CCT) reads the plate as a whole, and the English PP-OCRv5 recognizer reads text lines. For taller crops the reader also tries the upper and lower rows in reading order. A small logistic model selects among their transcriptions using visual confidence, agreement and common Indian plate formats. An unusual format can still win.
+Find and read Indian vehicle registrations in photos and follow them across video frames. A YOLOv8n detector trained on CCPD proposes plate locations. Three OCR readers handle single-line and stacked registrations, and ByteTrack groups repeated sightings into a final reading for each track.
 
-## Run locally
+On **70 held-out Indian truck photos containing 85 labeled plates**, the default pipeline located **72/85** and correctly located **and** transcribed **60/85**. Given the labeled crops directly, the same OCR ensemble read **72/85** exactly.
 
-Use Python 3.12 and run these commands from the repository root.
+## Run the demo
+
+From the repository root, use Python 3.12 and open the local address printed by Gradio.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python gradio_app.py
 ```
 
-Use **Vehicle photo** to run detection followed by OCR. Use **Plate crop** for an image from `all_plates/` or another already-cropped plate. The app uses the bundled `models/yolov8_3e.pt` detector and the Indian reader in `models/best_plate_ocr_model.pth`. On first use it can fetch the Indian CRNN from its model repository and download two checksum-verified ONNX models into `models/plate-ocr/`. Recognition then runs locally. [Indian CRNN](https://huggingface.co/zenitsu09/indian-plate-ocr-model) · [FastPlateOCR CCT-S v2](https://github.com/ankandrew/fast-plate-ocr) · [PP-OCRv5 English model](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec) · [ONNX export](https://huggingface.co/monkt/paddleocr-onnx)
+| Gradio tab | Try it |
+| --- | --- |
+| Vehicle photo | Choose the Maruti Suzuki Celerio, Honda Activa scooter or commercial truck to see detected boxes and readings. |
+| Plate crop | Choose a matching crop or upload your own to test OCR independently of detection. |
+| Video tracking | Select **Run road car demo** for the 193-frame clip or **Run webcam replay** for the 33-frame recording. You can also upload footage or record with the camera, stop recording, then select **Track plates**. Download the annotated video and per-track CSV. |
 
-**Vehicle photo** and **Plate crop** each offer three matching examples: a Maruti Suzuki Celerio, a Honda Activa scooter, and a commercial truck. [Image credits and licenses](images/indian/CREDITS.md)
+The detector and demo files ship with the repository. The first run needs internet access to fetch the Indian CRNN and checksum-verified ONNX reader assets. Subsequent inference can use the local copies. Camera capture requires browser permission on localhost or HTTPS. [Image credits](images/indian/CREDITS.md) · [Video credits and replay details](examples/video/README.md)
 
-In **Video tracking**, select **Run road car demo** for the full 193-frame clip or **Run webcam replay** for the 33-frame recording shown in the webcam demo. Each button loads the clip and starts tracking. Both files are bundled for offline use. To try your own footage, upload a video or use the camera icon, stop recording, and select **Track plates**. The app returns the annotated video, per-track readings and a downloadable CSV. Camera capture works on localhost or HTTPS and requests video only. [Clip sources](examples/video/README.md)
+## Benchmark results
 
-The CLI takes a full vehicle photo and writes the annotated result under `results/`.
+The two full-photo columns use the same YOLO weights, OCR ensemble and test photos. The baseline runs YOLO once on the original image. The default adds two inverted views and OCR verification.
 
-```bash
-python -m scripts.number_plate_recognition_pipeline path/to/vehicle.jpg
-python -m scripts.number_plate_recognition_pipeline images/image1.jpg --ocr ccpd
-```
-
-The second command reproduces the older Chinese-plate workflow using its bundled CRNN. The Chinese demo images and historical `ccpd_evaluation_results.json` belong to that workflow. The historical file lists 2,000 inputs and 1,922 detailed outcomes.
-
-## Data and training
-
-- The detector training notebook loads the [CCPD detection dataset](https://huggingface.co/datasets/zenitsu09/ccpd-yolo-detection) and fine-tunes YOLOv8n. See [detector training](notebook/train_yolov8_model.ipynb).
-- The original [Indian OCR notebook](notebook/train_ocr_model.ipynb) uses the [1,709-row Indian crop dataset](https://huggingface.co/datasets/zenitsu09/indian-number-plate). It splits by image row. Several rows show the same registration, so its validation score can include identities also seen in training. The local CSV pairs `merged_filename` with `plate_text`. Its coordinates refer to the original vehicle photos.
-- The external data used for the local fine-tune are **WitVix, Indian Truck License Plates (LPD+LPR) Sample, v3**. The archive contains 470 full vehicle photos, 589 labeled crops, COCO annotations, and the publisher's README. It is licensed CC BY-NC 4.0. WitVix reports human verification for 341 of the 589 transcriptions. The sample primarily covers commercial vehicles. [Dataset and terms](https://www.kaggle.com/datasets/witvixsystem/indian-truck-license-plates-sample)
-- A second [Kaggle OCR collection](https://www.kaggle.com/datasets/kp00011/indian-vehical-number-plate-ocr-labeled-dataset) overlaps the original Indian corpus on 1,669 of its 1,690 registration labels counted by row. It is excluded from training and evaluation here.
-
-### Reproduce the Indian OCR experiment
-
-Download and unpack v3 of the WitVix sample. Pass the directory containing `plates.csv`, `plates/`, and `images/`. Provide the original local CSV and its corresponding crop directory separately. Start with the published Indian checkpoint at `models/best_plate_ocr_model.pth`.
-
-```bash
-python -m scripts.indian_ocr_experiment \
-  --local-csv /path/to/ccpd/all_plates.csv \
-  --local-images /path/to/ccpd/all_plates \
-  --witvix-dir /path/to/witvix-v3 \
-  --output results/indian-run --epochs 6
-```
-
-A seeded split assigns external vehicle identities to training, validation, or test after excluding identities in the original corpus. Each epoch combines external training crops with an equal-sized sample of distinct original plate identities when available. The original 1,709-crop score is a training-corpus diagnostic. The external test identities are reserved until validation selects the checkpoint. This local comparison describes the WitVix sample only.
-
-The run writes `split.csv`, `metrics.json`, and a separate `candidate.pth` if validation improves. Model selection uses whole-plate exact match, with character error rate (CER, edit distance divided by reference characters) as a tiebreaker. An evaluation-only run uses `--epochs 0`. The Gradio app and the Indian CLI accept an explicit checkpoint override.
-
-```bash
-PLATE_OCR_CHECKPOINT=results/indian-run/candidate.pth python gradio_app.py
-python -m scripts.number_plate_recognition_pipeline path/to/vehicle.jpg \
-  --checkpoint results/indian-run/candidate.pth
-```
-
-To reproduce the original single-pass detector results, evaluate full photos using the same external test identities. Each detected box can match at most one reference box at intersection-over-union of at least 0.5. The confidence cutoff is 0.5, as in the app.
-
-```bash
-python -m scripts.evaluate_indian_pipeline --witvix-dir /path/to/witvix-v3 \
-  --split results/indian-run/split.csv --checkpoint results/indian-run/candidate.pth \
-  --output results/indian-run/pipeline.json
-```
-
-### Local six-epoch result
-
-The external split contained 330 training, 70 validation, and 70 test vehicle identities. The six-epoch checkpoint scored highest on validation under the rule above. Each entry below counts an exact match only when every character agrees with the supplied label.
-
-| Measure | Published Indian CRNN | Fine-tuned CRNN |
+| Measure on full vehicle photos | Single pass | Default pipeline |
 | --- | ---: | ---: |
-| Exact readings on the original 1,709 crops (training corpus diagnostic) | 1,634 | 1,644 |
-| Exact readings on 85 held-out truck crops | 1 | 1 |
-| Character error rate on those 85 crops | 71.45% | 57.96% |
-| Plates both detected and read exactly in the 70 held-out photos | 0/85 | 1/85 |
-
-The same CCPD detector matched 16 of 85 annotated boxes at the stated thresholds. Fine-tuning reduced character errors, but complete readings on the truck crops remained rare. The published CRNN is available separately through `--ocr crnn`.
-
-## OCR architecture comparison
-
-The CRNN resizes every crop to 160 × 32 and emits a single sequence along the width of the image. The original training crops had a median width-to-height ratio of 3.64. The external validation crops had a median ratio of 1.61, and 61 of 88 had two text rows. On those same 61 crops the English PP-OCRv5 reader went from zero exact readings on the whole crop to 39 when the rows were placed side by side. The combined reader infers layout from crop geometry and image content.
-
-We fit the 12-parameter transcription selector on the 416 external training crops plus 160 original crops selected with seed 42. We compared preprocessing on the 88 validation crops and froze the reader before evaluating it on the same 85 test crops used in the earlier experiment. The deployed reader accepts only crop pixels. The report uses layout annotations to summarize errors. The reported test set is a local comparison on commercial vehicles, and some reference labels were machine-generated.
-
-| Reader on 85 held-out WitVix crops | Whole plates correct | Character error rate |
-| --- | ---: | ---: |
-| Published Indian CRNN | 1/85 | 71.45% |
-| Locally fine-tuned CRNN | 1/85 | 57.96% |
-| FastPlateOCR CCT-S v2, whole crop | 32/85 | 14.82% |
-| English PP-OCRv5, whole crop | 17/85 | 56.26% |
-| Combined reader with row preprocessing | 72/85 | 4.13% |
-
-The combined reader matched 51 of 57 two-line labels and 21 of 28 single-line labels. It also matched 1,653 of the 1,709 original crop labels. In the original single-pass run on the 70 held-out full photos, the CCPD detector matched 16 of 85 reference boxes at the original thresholds. The combined reader read 13 of those 16 correctly, giving 13/85 end-to-end.
-
-To evaluate the packaged reader, use the original crop CSV, WitVix v3 and the saved split from the six-epoch experiment.
-
-```bash
-python -m scripts.compare_plate_readers \
-  --local-csv /path/to/ccpd/all_plates.csv --local-images /path/to/ccpd/all_plates \
-  --witvix-dir /path/to/witvix-v3 --split results/indian-run/split.csv \
-  --report results/indian-run/reader-comparison.json
-python -m scripts.evaluate_indian_pipeline --reader combined \
-  --witvix-dir /path/to/witvix-v3 --split results/indian-run/split.csv \
-  --output results/indian-run/combined-pipeline.json
-```
-
-The crop report includes exact matches and character error rate by layout. Use `--fit-weights path/to/weights.json` in place of `--report` to reproduce the fitted selector. The external training and test sets are disjoint by registration. The original crop collection is a training-corpus diagnostic.
-
-## Improving full-photo detection with fixed weights
-
-The Indian demo uses `models/yolov8_3e.pt` for all three passes. The first pass uses the original at 640 pixels. The second uses the color negative at 640. The third reduces the frame height by a factor of 1.4 and runs on the negative at 800. Predicted coordinates are mapped back to the original frame. Overlapping boxes are suppressed at IoU 0.45 and coordinates are averaged across neighbors with IoU of at least 0.55, weighted by YOLO confidence.
-
-The original view proposes boxes at confidence 0.10, and the inverted views at 0.015. A box passes on visual evidence at confidence 0.70, or when two views each score at least 0.35. A weaker box can pass when the pre-existing OCR reads a common registration format or two reader families agree on a reading containing a digit, and a supporting transformer or text-line read scores at least 0.88. For Indian multiview inference, any nonempty transcription must contain a digit, including for visually strong detections. This prevents confident reads of painted words from being reported as registrations. For OCR, crops receive 5% padding per side and come from the original photo. The CCPD recognition mode and explicit standalone CRNN checkpoints still use the original detector settings.
-
-### Paired test on the WitVix truck photos
-
-Settings were chosen on 70 validation photos with 88 reference plates. On validation, a single original-color pass found 14/88 and a color-negative pass found 48/88 at the same resolution and 0.50 confidence. The inverted grayscale pass found 13/88. This points to sensitivity to color. In a simple HSV check, 90/100 sampled CCPD crops had a blue region and 81/88 Indian validation crops had a yellow region, using the same minimum area of 22% for both colors.
-
-We then froze the settings and used the same 70 test photos, 85 annotated plates and combined OCR reader as the earlier comparison. A correct localization requires one-to-one matching at IoU of at least 0.50. An end-to-end match also requires the entire registration string to equal the reference.
-
-| Test measure | Original pass | New pipeline |
-| --- | ---: | ---: |
-| Matched plates | 16/85 | 72/85 |
+| Plate localization at IoU ≥ 0.50 | 16/85 (18.8%) | 72/85 (84.7%) |
 | Detection precision | 16/23 (69.6%) | 72/80 (90.0%) |
-| Unmatched predictions | 7 | 8 |
-| Exact end-to-end reads | 13/85 (15.3%) | 60/85 (70.6%) |
-| Median detection plus OCR time on the local CPU | 20 ms | 253 ms |
+| Correct box and exact registration | 13/85 (15.3%) | 60/85 (70.6%) |
+| Median time per photo, local CPU | 19.4 ms | 248.5 ms |
 
-After the digit check was introduced using the road video, a repeat on these photos reduced unmatched predictions from 11 to 8 and retained all 60 exact reads. Visual evidence alone matched 58/85 plates in the new pipeline. OCR verification raised that total to 72. Two-line matches went from 4/57 to 49/57. Of the 69 baseline misses, 30 had a box at IoU 0.50 below the score cutoff, 8 had only partial overlaps, and 31 had no box reaching IoU 0.10 when rescanned at confidence 0.01. The latency measurement covers inference and verification on all proposed boxes and excludes file I/O. The data are mainly commercial trucks, and WitVix reports that some reference transcriptions were machine-generated.
+On the **85 labeled crops**, the ensemble made **34 character edits across 823 reference characters (4.13% CER)**. In the **video pilot**, it tracked the daylight car across all 193 frames and missed all five annotated tracks in the rainy traffic clip. The photo benchmark primarily covers commercial vehicles. The car, scooter and webcam examples demonstrate the interface. [Benchmark methods, comparisons and reproduction](BENCHMARKS.md) · [Machine-readable results](evaluation/results.json)
 
-Run the paired comparison locally:
-
-```bash
-python -m scripts.evaluate_indian_pipeline --reader combined --detector compare \
-  --partition test --witvix-dir /path/to/witvix-v3 --split results/indian-run/split.csv \
-  --output results/indian-run/detection-test.json
-```
-
-Use `--partition validation --audit-views` to reproduce the controlled color, scale and threshold checks. The image CLI defaults to the new pipeline for Indian plates. Pass `--detector baseline` to reproduce single-pass behavior.
-
-## Video tracking
-
-Run the tracker from the repository root on a constant-frame-rate video. It uses the same CCPD detector and Indian OCR ensemble as the image pipeline.
+## Run from the command line
 
 ```bash
-python -m scripts.track_plates traffic.mp4 --output results/traffic
+python -m scripts.number_plate_recognition_pipeline images/indian/maruti-celerio.jpg
+python -m scripts.track_plates examples/video/road.mp4 --output results/road
+python -m scripts.evaluate_plate_tracks evaluation/video/road.csv results/road
 ```
 
-The output directory contains a silent annotated MP4, one row per tracker ID in `tracks.csv`, per-frame boxes and readings in `observations.csv`, and measured throughput in `run.json`. Frame numbers start at zero. The `confidence` column records the raw detector score. Use a fresh output directory for each run.
+The image command writes an annotated photo under `results/`. Each video run takes a fresh output directory and writes `annotated.mp4`, `observations.csv`, `tracks.csv` and `run.json`. For the original single-pass detector, add `--detector baseline` to the image command. To run the earlier Chinese-plate pipeline, use `python -m scripts.number_plate_recognition_pipeline images/image1.jpg --ocr ccpd`. [Architecture and inference modes](ARCHITECTURE.md)
 
-ByteTrack associates plate boxes by motion and overlap. A visually accepted or OCR-confirmed detection can start a new ID. An unconfirmed detection above ByteTrack’s low threshold can maintain an active track through its second association pass. Only accepted readings vote. The most frequent full string wins, with the earliest observation breaking a tie. The one-frame baseline uses the first nonempty reading for the same predicted ID. Processing every frame is the default. With `--stride 5`, the tracker processes every fifth frame and the output MP4 uses one fifth of the source frame rate.
+## Models and data
 
-The [video pilot](evaluation/video/README.md) includes source clips, manual keyframe labels and evaluation commands. The six-epoch Indian CRNN candidate and fitted reader selector are available in the [Hugging Face experiment](https://huggingface.co/zenitsu09/indian-plate-ocr-model/tree/5af8c3073f2fb0864afd967e1dfd78c00e50a7fd/experiments/witvix-v3). The deployed reader uses the original Indian CRNN within the ensemble.
+| Component | Training data or model source |
+| --- | --- |
+| YOLOv8n plate detector | Three epochs on [CCPD detection data](https://huggingface.co/datasets/zenitsu09/ccpd-yolo-detection). [Training notebook](notebook/train_yolov8_model.ipynb) |
+| Indian CRNN with CTC loss | [Original Indian crop dataset](https://huggingface.co/datasets/zenitsu09/indian-number-plate), [training notebook](notebook/train_ocr_model.ipynb) and [published checkpoint](https://huggingface.co/zenitsu09/indian-plate-ocr-model). |
+| Additional OCR readers | [FastPlateOCR CCT-S v2](https://github.com/ankandrew/fast-plate-ocr) and [English PP-OCRv5 mobile](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec) via a [PaddleOCR ONNX export](https://huggingface.co/monkt/paddleocr-onnx). |
+| Indian truck evaluation and OCR adaptation | [WitVix v3 sample and CC BY-NC 4.0 terms](https://www.kaggle.com/datasets/witvixsystem/indian-truck-license-plates-sample). The [archived experiment](https://huggingface.co/zenitsu09/indian-plate-ocr-model/tree/5af8c3073f2fb0864afd967e1dfd78c00e50a7fd/experiments/witvix-v3) includes the six-epoch CRNN candidate, selector weights and crop reports. The default ensemble uses the original Indian CRNN. |

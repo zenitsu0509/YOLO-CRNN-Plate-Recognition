@@ -1,0 +1,301 @@
+{
+  "inference_git_commit": "a019111649dd8154c5a6c1515be423f1e8aa4539",
+  "experiment_artifacts": "https://huggingface.co/zenitsu09/indian-plate-ocr-model/tree/5af8c3073f2fb0864afd967e1dfd78c00e50a7fd/experiments/witvix-v3",
+  "timing_environment": {
+    "device": "local CPU",
+    "platform": "macOS arm64",
+    "python": "3.12.16"
+  },
+  "dataset": "WitVix Indian Truck License Plates (LPD+LPR) Sample, v3",
+  "seed": 42,
+  "external_split": {
+    "train": {
+      "crops": 416,
+      "identities": 330
+    },
+    "validation": {
+      "crops": 88,
+      "identities": 70
+    },
+    "test": {
+      "crops": 85,
+      "identities": 70
+    }
+  },
+  "original_crnn_sha256": "1af30f5d62f97031556809236b1d0c2a2541ee5a5bbc32a1e041f4f7ba74ac52",
+  "candidate_crnn_sha256": "6fb6d7a535d3aed7490c2ad4e164a06d5a4a38c82f0289a0ef3f50324b4a81b9",
+  "ocr_test_crops": {
+    "crnn": {
+      "n": 85,
+      "exact": 1,
+      "edits": 588,
+      "chars": 823,
+      "cer": 0.7144592952612394
+    },
+    "cct": {
+      "n": 85,
+      "exact": 32,
+      "edits": 122,
+      "chars": 823,
+      "cer": 0.14823815309842042
+    },
+    "line": {
+      "n": 85,
+      "exact": 17,
+      "edits": 463,
+      "chars": 823,
+      "cer": 0.5625759416767923
+    },
+    "combined": {
+      "n": 85,
+      "exact": 72,
+      "edits": 34,
+      "chars": 823,
+      "cer": 0.041312272174969626
+    },
+    "six_epoch_crnn": {
+      "n": 85,
+      "exact": 1,
+      "edits": 477,
+      "chars": 823,
+      "cer": 0.5795868772782503
+    }
+  },
+  "ensemble_test_crops_by_layout": {
+    "two_line": {
+      "n": 57,
+      "exact": 51,
+      "edits": 11,
+      "chars": 553,
+      "cer": 0.019891500904159132
+    },
+    "single_line": {
+      "n": 28,
+      "exact": 21,
+      "edits": 23,
+      "chars": 270,
+      "cer": 0.08518518518518518
+    }
+  },
+  "paddle_validation_stacked": {
+    "crops": 61,
+    "line": 0,
+    "unfolded": 39
+  },
+  "original_corpus_diagnostic": {
+    "crops": 1709,
+    "published_crnn_exact": 1634,
+    "candidate_crnn_exact": 1644,
+    "ensemble_exact": 1653
+  },
+  "full_photos_test": {
+    "baseline": {
+      "photos": 70,
+      "annotated_plates": 85,
+      "detected_boxes": 23,
+      "iou_threshold": 0.5,
+      "matched_boxes": 16,
+      "false_positives": 7,
+      "missed_plates": 69,
+      "precision": 0.6956521739130435,
+      "recall": 0.18823529411764706,
+      "detected_and_read_exactly": 13,
+      "end_to_end_exact_match": 0.15294117647058825,
+      "candidate_boxes": 23,
+      "visual_only_boxes": 23,
+      "visual_only_matches": 16,
+      "layout": {
+        "two_line": {
+          "total": 57,
+          "matched": 4,
+          "exact": 2
+        },
+        "single_line": {
+          "total": 28,
+          "matched": 12,
+          "exact": 11
+        }
+      },
+      "light": {
+        "day": {
+          "total": 54,
+          "matched": 5,
+          "exact": 5
+        },
+        "night": {
+          "total": 31,
+          "matched": 11,
+          "exact": 8
+        }
+      },
+      "median_detector_and_ocr_ms": 19.4,
+      "detector_confidence": 0.5,
+      "missed_at_baseline": {
+        "no_candidate_at_iou_0.10": 31,
+        "below_score_0.50": 30,
+        "partial_overlap_below_iou_0.50": 8
+      }
+    },
+    "multiview": {
+      "photos": 70,
+      "annotated_plates": 85,
+      "detected_boxes": 80,
+      "iou_threshold": 0.5,
+      "matched_boxes": 72,
+      "false_positives": 8,
+      "missed_plates": 13,
+      "precision": 0.9,
+      "recall": 0.8470588235294118,
+      "detected_and_read_exactly": 60,
+      "end_to_end_exact_match": 0.7058823529411765,
+      "candidate_boxes": 165,
+      "visual_only_boxes": 65,
+      "visual_only_matches": 58,
+      "layout": {
+        "two_line": {
+          "total": 57,
+          "matched": 49,
+          "exact": 44
+        },
+        "single_line": {
+          "total": 28,
+          "matched": 23,
+          "exact": 16
+        }
+      },
+      "light": {
+        "day": {
+          "total": 54,
+          "matched": 47,
+          "exact": 42
+        },
+        "night": {
+          "total": 31,
+          "matched": 25,
+          "exact": 18
+        }
+      },
+      "median_detector_and_ocr_ms": 248.5
+    },
+    "partition": "test",
+    "reader": "combined",
+    "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69"
+  },
+  "validation_single_view_audit": {
+    "original_640": {
+      "plates": 88,
+      "matched": 14,
+      "false_positives": 8
+    },
+    "original_640_conf_0.12": {
+      "plates": 88,
+      "matched": 37,
+      "false_positives": 30
+    },
+    "original_960": {
+      "plates": 88,
+      "matched": 17,
+      "false_positives": 18
+    },
+    "negative_640": {
+      "plates": 88,
+      "matched": 48,
+      "false_positives": 7
+    },
+    "gray_negative_640": {
+      "plates": 88,
+      "matched": 13,
+      "false_positives": 7
+    }
+  },
+  "pre_digit_filter_multiview_test": {
+    "annotated_plates": 85,
+    "matched_boxes": 72,
+    "false_positives": 11,
+    "detected_and_read_exactly": 60
+  },
+  "single_pass_standalone_crnn_test": {
+    "baseline": 0,
+    "candidate": 1
+  },
+  "video_runs": {
+    "road": {
+      "source_fps": 30.30420554855872,
+      "stride": 1,
+      "source_frames": 193,
+      "processed_frames": 193,
+      "track_count": 1,
+      "elapsed_seconds": 26.02408004098106,
+      "processed_fps": 7.416208361489663,
+      "labeled_tracks": 1,
+      "labeled_boxes": 7,
+      "matched_boxes": 7,
+      "missed_tracks": 0,
+      "observed_id_switches": 0,
+      "readable_tracks": 1,
+      "first_read_exact": 1,
+      "voted_text_exact": 1,
+      "source_sha256": "025dd7100a387e5cc89eef599c325b8ead737f88ece662dc5cdbf16d3b1770c7"
+    },
+    "rain": {
+      "source_fps": 25.0,
+      "stride": 1,
+      "source_frames": 302,
+      "processed_frames": 302,
+      "track_count": 0,
+      "elapsed_seconds": 25.408125124988146,
+      "processed_fps": 11.885961617175438,
+      "labeled_tracks": 5,
+      "labeled_boxes": 20,
+      "matched_boxes": 0,
+      "missed_tracks": 5,
+      "observed_id_switches": 0,
+      "readable_tracks": 2,
+      "first_read_exact": 0,
+      "voted_text_exact": 0,
+      "source_sha256": "0703c7673a0822dfc3cbe5465dca62a268cf55b5852c5d89739b2d54538cd690"
+    },
+    "road_stride5": {
+      "source_fps": 30.30420554855872,
+      "stride": 5,
+      "source_frames": 193,
+      "processed_frames": 39,
+      "track_count": 3,
+      "elapsed_seconds": 5.254492667037994,
+      "processed_fps": 7.42221989282643,
+      "labeled_tracks": 1,
+      "labeled_boxes": 7,
+      "matched_boxes": 6,
+      "missed_tracks": 0,
+      "observed_id_switches": 2,
+      "readable_tracks": 1,
+      "first_read_exact": 1,
+      "voted_text_exact": 1,
+      "source_sha256": "025dd7100a387e5cc89eef599c325b8ead737f88ece662dc5cdbf16d3b1770c7"
+    },
+    "night": {
+      "source_fps": 30.0,
+      "stride": 6,
+      "source_frames": 1224,
+      "processed_frames": 204,
+      "track_count": 0,
+      "elapsed_seconds": 13.568691249936819,
+      "processed_fps": 15.034611388990806,
+      "source_sha256": "796bcf9e9b6ede9427ea9af306fe7d908ee4a31c89c5efef63a24b5cfb12b18c"
+    },
+    "webcam_replay": {
+      "source_fps": 15.0,
+      "stride": 1,
+      "source_frames": 33,
+      "processed_frames": 33,
+      "track_count": 2,
+      "elapsed_seconds": 4.699168708059005,
+      "processed_fps": 7.022518673016673,
+      "source_sha256": "4913c0b98a380e4860105c18310695e69010f4e299c5e92d0c91260b804be450",
+      "observations_by_id": {
+        "1": 29,
+        "2": 3
+      }
+    }
+  }
+}
