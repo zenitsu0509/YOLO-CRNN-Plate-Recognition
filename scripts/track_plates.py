@@ -51,7 +51,7 @@ def association_score(detection, high_threshold):
     return max(detection.confidence, high_threshold)
 
 
-def track_video(source, output, stride, detector, reader):
+def track_video(source, output, stride, detector, reader, *, mode="multiview", on_progress=None):
     if stride < 1:
         raise ValueError("stride must be a positive integer")
     if output.exists():
@@ -66,6 +66,7 @@ def track_video(source, output, stride, detector, reader):
         fps = cap.get(cv2.CAP_PROP_FPS)
         if not cap.isOpened() or not math.isfinite(fps) or fps <= 0:
             raise ValueError(f"Cannot read video or source FPS: {source}")
+        total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
         args = IterableSimpleNamespace(**YAML.load(check_yaml("bytetrack.yaml")))
         # A valid OCR confirmation can start a track even when YOLO confidence is low.
         args.fuse_score = False
@@ -89,7 +90,7 @@ def track_video(source, output, stride, detector, reader):
                         if not video.isOpened():
                             raise OSError("Could not open the annotated MP4 for writing")
                         stack.callback(video.release)
-                    detections = detector.read(frame, reader)
+                    detections = detector.read(frame, reader, mode)
                     values = np.array([
                         [*d.bbox, association_score(d, args.track_high_thresh), 0] for d in detections
                     ], dtype=np.float32).reshape(-1, 6)
@@ -111,6 +112,8 @@ def track_video(source, output, stride, detector, reader):
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.65, (40, 220, 80), 2, cv2.LINE_AA)
                     video.write(frame)
                     processed += 1
+                    if on_progress and (processed == 1 or processed % 5 == 0):
+                        on_progress(frame_number + 1, total_frames)
                 frame_number += 1
         if not processed:
             raise ValueError("The video has no decodable frames")

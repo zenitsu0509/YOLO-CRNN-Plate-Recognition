@@ -15,6 +15,12 @@ python gradio_app.py
 
 Use **Vehicle photo** to run detection followed by OCR. Use **Plate crop** for an image from `all_plates/` or another already-cropped plate. The app uses the bundled `models/yolov8_3e.pt` detector and the Indian reader in `models/best_plate_ocr_model.pth`. On first use it can fetch the Indian CRNN from its model repository and download two checksum-verified ONNX models into `models/plate-ocr/`. Recognition then runs locally. [Indian CRNN](https://huggingface.co/zenitsu09/indian-plate-ocr-model) · [FastPlateOCR CCT-S v2](https://github.com/ankandrew/fast-plate-ocr) · [PP-OCRv5 English model](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec) · [ONNX export](https://huggingface.co/monkt/paddleocr-onnx)
 
+The photo and crop tabs each include three Indian examples. The original photos and matching crops come from WitVix’s Indian Truck License Plates (LPD+LPR) Sample v3, distributed under CC BY-NC 4.0. The filenames in `images/indian/` match the source archive. [Dataset](https://www.kaggle.com/datasets/witvixsystem/indian-truck-license-plates-sample) · [License](https://creativecommons.org/licenses/by-nc/4.0/)
+
+In **Video tracking**, select **Load road example**, upload a video, or use the camera icon to record a clip. For a recording, allow camera access and stop recording before selecting **Track plates**. The app processes each frame and returns a playable annotated MP4, a table of voted readings by track ID, and a downloadable CSV. Camera capture works on localhost or HTTPS, and the app requests video only.
+
+The road example loads from its pinned source when first selected. For an offline demo, save the source MP4 to `results/demo/road.mp4` before launch. [Daylight road clip](https://github.com/vipulcj/AUTOMATIC-LICENSE-PLATE-RECOGNITION-FOR-INDIAN-VEHICLES-/blob/1ec0e751a3d3ce1e4b81f3d809e7c97089c7b834/input.mp4)
+
 The CLI takes a full vehicle photo and writes the annotated result under `results/`.
 
 ```bash
