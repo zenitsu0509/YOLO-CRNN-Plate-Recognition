@@ -84,6 +84,9 @@ class PlateDetector:
                 transfer_score = max((v for s, v in support.items() if s != "crnn"), default=0)
                 if transfer_score >= 0.88 and (COMMON_FORMAT.fullmatch(text) or len(families) >= 2):
                     decision = "ocr"
+            # A high box score or reader agreement can also occur on painted words.
+            if mode == "multiview" and text and not any(c.isdigit() for c in text):
+                decision = "rejected"
             results.append(PlateResult(tuple(coords), score, text, decision))
         return results
 

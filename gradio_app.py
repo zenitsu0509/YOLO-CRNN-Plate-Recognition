@@ -16,14 +16,12 @@ from scripts.track_plates import track_video
 
 ROOT = Path(__file__).resolve().parent
 EXAMPLES = ROOT / "images" / "indian"
-PHOTOS = ["img_0005.jpg", "img_0022.jpg", "img_0023.jpg"]
-CROPS = ["img_0005_0.jpg", "img_0022_0.jpg", "img_0023_1.jpg"]
-PHOTO_CREDIT = ("Examples from [WitVix Indian Truck License Plates, v3]"
-                "(https://www.kaggle.com/datasets/witvixsystem/indian-truck-license-plates-sample) "
-                "· [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)")
-ROAD_VIDEO = ("https://raw.githubusercontent.com/vipulcj/"
-              "AUTOMATIC-LICENSE-PLATE-RECOGNITION-FOR-INDIAN-VEHICLES-/"
-              "1ec0e751a3d3ce1e4b81f3d809e7c97089c7b834/input.mp4")
+PHOTOS = ["maruti-celerio.jpg", "honda-activa.jpg", "img_0005.jpg"]
+CROPS = ["maruti-celerio-plate.png", "honda-activa-plate.png", "img_0005_0.jpg"]
+PHOTO_CREDIT = ("Photos and plate crops from Exhibit Magazine, StickShiftxlr813 and WitVix. "
+                "[Image credits and licenses]"
+                "(https://github.com/zenitsu0509/YOLO-CRNN-Plate-Recognition/blob/main/images/indian/CREDITS.md)")
+VIDEOS = ROOT / "examples" / "video"
 
 override = os.environ.get("PLATE_OCR_CHECKPOINT")
 detector = PlateDetector(str(ROOT / "models/yolov8_3e.pt"))
@@ -53,33 +51,26 @@ def build_demo():
                 annotated = gr.Image(type="numpy", label="Detected plates", interactive=False, height=340)
             detect = gr.Button("Detect and read plate", variant="primary")
             gr.Examples([[str(EXAMPLES / name)] for name in PHOTOS], inputs=photo,
-                        label="Indian vehicle examples", cache_examples=False)
+                        label="Indian vehicle examples · car, scooter, truck", cache_examples=False)
             gr.Markdown(PHOTO_CREDIT)
             detect.click(recognize_plate, photo, annotated, api_name="predict", concurrency_id="models")
         with gr.Tab("Video tracking"):
-            gr.Markdown("Upload a clip, record with your webcam, or load the road example. "
-                        "Select **Track plates** after the clip is ready.")
+            gr.Markdown("Choose a demo to see it tracked, or upload or record a clip and select **Track plates**.")
+            with gr.Row():
+                sample = gr.Button("Run road car demo · 6 seconds")
+                replay = gr.Button("Run webcam replay · 2 seconds")
             with gr.Row():
                 video = gr.Video(label="Input clip", sources=["upload", "webcam"], interactive=True,
                                  webcam_options=gr.WebcamOptions(mirror=False, constraints={"audio": False}),
                                  height=320)
                 playback = gr.Video(label="Tracked plates", interactive=False,
                                     show_download_button=True, height=320)
-            with gr.Row():
-                sample = gr.Button("Load road example")
-                track = gr.Button("Track plates", variant="primary")
+            track = gr.Button("Track plates", variant="primary")
             summary = gr.Markdown()
             readings = gr.Dataframe(headers=["Track ID", "Voted plate", "Frames observed", "First frame", "Last frame"],
                                     datatype=["number", "str", "number", "number", "number"],
                                     row_count=(0, "dynamic"), interactive=False, label="Readings by track")
             download = gr.File(label="Download track CSV", interactive=False)
-
-            def load_sample():
-                local = ROOT / "results" / "demo" / "road.mp4"
-                try:
-                    return video.move_resource_to_block_cache(str(local) if local.is_file() else ROAD_VIDEO)
-                except (OSError, ValueError) as exc:
-                    raise gr.Error("Could not load the road example. Upload a clip or record with the webcam.") from exc
 
             def process_clip(source, progress=gr.Progress()):
                 if not source:
@@ -113,8 +104,13 @@ def build_demo():
                     return (playback.move_resource_to_block_cache(mp4), message, rows,
                             download.move_resource_to_block_cache(csv_path))
 
-            sample.click(load_sample, None, video, api_name="load_road_example")
-            track.click(process_clip, video, [playback, summary, readings, download],
+            results = [playback, summary, readings, download]
+            road_loaded = sample.click(lambda: str(VIDEOS / "road.mp4"), None, video, api_name="load_road_example")
+            replay_loaded = replay.click(lambda: str(VIDEOS / "webcam-replay.webm"), None, video,
+                                         api_name="load_webcam_replay")
+            for loaded in (road_loaded, replay_loaded):
+                loaded.success(process_clip, video, results, api_name=False, concurrency_id="models")
+            track.click(process_clip, video, results,
                         api_name="track_video", concurrency_id="models")
         with gr.Tab("Plate crop"):
             with gr.Row():
@@ -122,7 +118,7 @@ def build_demo():
                 text = gr.Textbox(label="Recognized plate text", interactive=False)
             read = gr.Button("Read plate", variant="primary")
             gr.Examples([[str(EXAMPLES / name)] for name in CROPS], inputs=crop,
-                        label="Indian plate examples", cache_examples=False)
+                        label="Indian plate examples · car, scooter, truck", cache_examples=False)
             gr.Markdown(PHOTO_CREDIT)
             read.click(read_crop, crop, text, api_name="read_crop", concurrency_id="models")
     return demo

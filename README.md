@@ -15,11 +15,9 @@ python gradio_app.py
 
 Use **Vehicle photo** to run detection followed by OCR. Use **Plate crop** for an image from `all_plates/` or another already-cropped plate. The app uses the bundled `models/yolov8_3e.pt` detector and the Indian reader in `models/best_plate_ocr_model.pth`. On first use it can fetch the Indian CRNN from its model repository and download two checksum-verified ONNX models into `models/plate-ocr/`. Recognition then runs locally. [Indian CRNN](https://huggingface.co/zenitsu09/indian-plate-ocr-model) · [FastPlateOCR CCT-S v2](https://github.com/ankandrew/fast-plate-ocr) · [PP-OCRv5 English model](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec) · [ONNX export](https://huggingface.co/monkt/paddleocr-onnx)
 
-The photo and crop tabs each include three Indian examples. The original photos and matching crops come from WitVix’s Indian Truck License Plates (LPD+LPR) Sample v3, distributed under CC BY-NC 4.0. The filenames in `images/indian/` match the source archive. [Dataset](https://www.kaggle.com/datasets/witvixsystem/indian-truck-license-plates-sample) · [License](https://creativecommons.org/licenses/by-nc/4.0/)
+**Vehicle photo** and **Plate crop** each offer three matching examples: a Maruti Suzuki Celerio, a Honda Activa scooter, and a commercial truck. [Image credits and licenses](images/indian/CREDITS.md)
 
-In **Video tracking**, select **Load road example**, upload a video, or use the camera icon to record a clip. For a recording, allow camera access and stop recording before selecting **Track plates**. The app processes each frame and returns a playable annotated MP4, a table of voted readings by track ID, and a downloadable CSV. Camera capture works on localhost or HTTPS, and the app requests video only.
-
-The road example loads from its pinned source when first selected. For an offline demo, save the source MP4 to `results/demo/road.mp4` before launch. [Daylight road clip](https://github.com/vipulcj/AUTOMATIC-LICENSE-PLATE-RECOGNITION-FOR-INDIAN-VEHICLES-/blob/1ec0e751a3d3ce1e4b81f3d809e7c97089c7b834/input.mp4)
+In **Video tracking**, select **Run road car demo** for the full 193-frame clip or **Run webcam replay** for the 33-frame recording shown in the webcam demo. Each button loads the clip and starts tracking. Both files are bundled for offline use. To try your own footage, upload a video or use the camera icon, stop recording, and select **Track plates**. The app returns the annotated video, per-track readings and a downloadable CSV. Camera capture works on localhost or HTTPS and requests video only. [Clip sources](examples/video/README.md)
 
 The CLI takes a full vehicle photo and writes the annotated result under `results/`.
 
@@ -114,7 +112,7 @@ The crop report includes exact matches and character error rate by layout. Use `
 
 The Indian demo uses `models/yolov8_3e.pt` for all three passes. The first pass uses the original at 640 pixels. The second uses the color negative at 640. The third reduces the frame height by a factor of 1.4 and runs on the negative at 800. Predicted coordinates are mapped back to the original frame. Overlapping boxes are suppressed at IoU 0.45 and coordinates are averaged across neighbors with IoU of at least 0.55, weighted by YOLO confidence.
 
-The original view proposes boxes at confidence 0.10, and the inverted views at 0.015. A box passes on visual evidence at confidence 0.70, or when two views each score at least 0.35. A weaker box can pass when the pre-existing OCR reads a common registration format or two reader families agree, and a supporting transformer or text-line read scores at least 0.88. These scores are model outputs. For OCR, crops receive 5% padding per side and come from the original photo. The CCPD recognition mode and explicit standalone CRNN checkpoints still use the original detector settings.
+The original view proposes boxes at confidence 0.10, and the inverted views at 0.015. A box passes on visual evidence at confidence 0.70, or when two views each score at least 0.35. A weaker box can pass when the pre-existing OCR reads a common registration format or two reader families agree on a reading containing a digit, and a supporting transformer or text-line read scores at least 0.88. For Indian multiview inference, any nonempty transcription must contain a digit, including for visually strong detections. This prevents confident reads of painted words from being reported as registrations. For OCR, crops receive 5% padding per side and come from the original photo. The CCPD recognition mode and explicit standalone CRNN checkpoints still use the original detector settings.
 
 ### Paired test on the WitVix truck photos
 
@@ -125,12 +123,12 @@ We then froze the settings and used the same 70 test photos, 85 annotated plates
 | Test measure | Original pass | New pipeline |
 | --- | ---: | ---: |
 | Matched plates | 16/85 | 72/85 |
-| Detection precision | 16/23 (69.6%) | 72/83 (86.7%) |
-| Unmatched predictions | 7 | 11 |
+| Detection precision | 16/23 (69.6%) | 72/80 (90.0%) |
+| Unmatched predictions | 7 | 8 |
 | Exact end-to-end reads | 13/85 (15.3%) | 60/85 (70.6%) |
-| Median detection plus OCR time on the local CPU | 20 ms | 250 ms |
+| Median detection plus OCR time on the local CPU | 20 ms | 253 ms |
 
-Visual evidence alone matched 58/85 plates in the new pipeline. OCR verification raised that total to 72. Two-line matches went from 4/57 to 49/57. Of the 69 baseline misses, 30 had a box at IoU 0.50 below the score cutoff, 8 had only partial overlaps, and 31 had no box reaching IoU 0.10 when rescanned at confidence 0.01. The latency measurement covers inference and verification on all proposed boxes and excludes file I/O. The data are mainly commercial trucks, and WitVix reports that some reference transcriptions were machine-generated.
+After the digit check was introduced using the road video, a repeat on these photos reduced unmatched predictions from 11 to 8 and retained all 60 exact reads. Visual evidence alone matched 58/85 plates in the new pipeline. OCR verification raised that total to 72. Two-line matches went from 4/57 to 49/57. Of the 69 baseline misses, 30 had a box at IoU 0.50 below the score cutoff, 8 had only partial overlaps, and 31 had no box reaching IoU 0.10 when rescanned at confidence 0.01. The latency measurement covers inference and verification on all proposed boxes and excludes file I/O. The data are mainly commercial trucks, and WitVix reports that some reference transcriptions were machine-generated.
 
 Run the paired comparison locally:
 
