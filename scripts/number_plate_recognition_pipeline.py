@@ -1,3 +1,6 @@
+import argparse
+from pathlib import Path
+
 import cv2
 import numpy as np
 import torch
@@ -112,67 +115,61 @@ class NumberPlateDetector:
         return image, detections
 
 # --- 3. Main Pipeline ---
-def main(yolo_model_path, ocr_model_path, image_path, output_dir="results"):
-    # Initialize models
-    detector = NumberPlateDetector(yolo_model_path)
-    ocr = OCRModel(ocr_model_path)
+def main(yolo_model_path, ocr_model_path, image_path, output_dir="results", *, reader_class=OCRModel,
+         show=True, detector_mode="baseline"):
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from scripts.plate_detection import PlateDetector, annotate
 
-    # Detect number plates
-    original_image, detections = detector.detect_plates(image_path)
-    if original_image is None:
-        return
+    image = cv2.imread(str(image_path))
+    if image is None:
+        raise ValueError(f"Unreadable vehicle photo: {image_path}")
+    detector = PlateDetector(yolo_model_path)
+    results = detector.read(image, reader_class(ocr_model_path), detector_mode)
+    accepted = [r for r in results if r.decision != "rejected"]
+    print(f"Found {len(accepted)} potential number plates in {os.path.basename(image_path)}.")
+    for result in accepted:
+        print(f"BBox={tuple(map(int, result.bbox))}, Conf={result.confidence:.2f}, "
+              f"Accepted by {result.decision}, Predicted Text='{result.text}'")
 
-    print(f"\nFound {len(detections)} potential number plates in {os.path.basename(image_path)}.")
-
-    annotated_image = original_image.copy()
-
-    for i, det in enumerate(detections):
-        x1, y1, x2, y2 = det['bbox']
-        
-        # Crop the number plate from the original image
-        # Add a small buffer to ensure the whole plate is captured
-        padding = 5
-        plate_crop = original_image[max(0, y1-padding):min(original_image.shape[0], y2+padding), 
-                                    max(0, x1-padding):min(original_image.shape[1], x2+padding)]
-        
-        if plate_crop.size == 0:
-            print(f"  - Skipping detection {i+1} due to empty crop.")
-            continue
-
-        # Convert cropped plate to RGB for OCR model
-        plate_crop_rgb = cv2.cvtColor(plate_crop, cv2.COLOR_BGR2RGB)
-        
-        # Get OCR prediction
-        plate_text = ocr.predict(plate_crop_rgb)
-        
-        print(f"  - Detection {i+1}: BBox={det['bbox']}, Conf={det['confidence']:.2f}, Predicted Text='{plate_text}'")
-
-        # Draw bounding box and predicted text on the image
-        cv2.rectangle(annotated_image, (x1, y1), (x2, y2), (0, 255, 0), 3)
-        label = f"{plate_text}"
-        label_size, _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)
-        
-        # Position the label above the bounding box
-        label_y = y1 - 15 if y1 - 15 > 15 else y1 + 25
-        cv2.putText(annotated_image, label, (x1, label_y), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 3)
-
-    # Save the final annotated image
+    annotated = annotate(image, results, (0, 0, 255))
     os.makedirs(output_dir, exist_ok=True)
-    output_filename = f"pipeline_{os.path.basename(image_path)}"
-    output_path = os.path.join(output_dir, output_filename)
-    cv2.imwrite(output_path, annotated_image)
-    print(f"\nSaved final annotated image to: {output_path}")
-
-
-    cv2.imshow('Number Plate Recognition', annotated_image)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    output_path = os.path.join(output_dir, f"pipeline_{os.path.basename(image_path)}")
+    if not cv2.imwrite(output_path, annotated):
+        raise OSError(f"Could not save annotated photo to {output_path}")
+    print(f"Saved final annotated image to: {output_path}")
+    if show:
+        cv2.imshow('Number Plate Recognition', annotated)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 
 if __name__ == '__main__':
-    # --- Configuration ---
-    YOLO_MODEL_PATH = 'models/yolov8_3e.pt'
-    OCR_MODEL_PATH = 'models/best_ocr_model.pth'
-    IMAGE_TO_PROCESS = 'images/image.png'
-
-    main(YOLO_MODEL_PATH, OCR_MODEL_PATH, IMAGE_TO_PROCESS)
+    parser = argparse.ArgumentParser(description="Detect and read plates in a vehicle photo.")
+    parser.add_argument('image', help="Path to a full vehicle photo")
+    parser.add_argument('--ocr', choices=['indian', 'crnn', 'ccpd'])
+    parser.add_argument('--checkpoint', help="Override the OCR weights for the selected architecture")
+    parser.add_argument('--detector', choices=['baseline', 'multiview'])
+    parser.add_argument('--output-dir', default='results')
+    parser.add_argument('--show', action='store_true', help="Also open the image in a desktop window")
+    args = parser.parse_args()
+    if not os.path.isfile(args.image):
+        parser.error(f"Image does not exist: {args.image}")
+    override = args.checkpoint or os.environ.get('PLATE_OCR_CHECKPOINT')
+    mode = args.ocr or ('crnn' if override else 'indian')
+    detector_mode = args.detector or ('multiview' if mode == 'indian' else 'baseline')
+    if detector_mode == 'multiview' and mode != 'indian':
+        parser.error('Multi-view verification requires the combined Indian OCR reader.')
+    if mode == 'ccpd':
+        reader = OCRModel
+        default_checkpoint = 'models/best_ocr_model.pth'
+    else:
+        if not __package__:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        if mode == 'indian':
+            from scripts.plate_reader import PlateReader as reader
+        else:
+            from scripts.indian_ocr import OCRModel as reader
+        default_checkpoint = override or 'models/best_plate_ocr_model.pth'
+    main('models/yolov8_3e.pt', args.checkpoint or default_checkpoint, args.image,
+         args.output_dir, reader_class=reader, show=args.show, detector_mode=detector_mode)

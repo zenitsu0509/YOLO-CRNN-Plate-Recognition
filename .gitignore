@@ -1,3 +1,6 @@
 results/
 .gradio/
 1k_test_img/
+__pycache__/
+models/best_plate_ocr_model.pth
+models/plate-ocr/
