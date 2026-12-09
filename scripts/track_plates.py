@@ -1,0 +1,144 @@
+"""Track Indian number plates in constant-frame-rate video using ByteTrack."""
+import argparse
+import csv
+import json
+import math
+import tempfile
+import time
+from collections import Counter
+from contextlib import ExitStack
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import cv2
+import numpy as np
+from ultralytics.engine.results import Boxes
+from ultralytics.trackers.byte_tracker import BYTETracker
+from ultralytics.utils import IterableSimpleNamespace, YAML
+from ultralytics.utils.checks import check_yaml
+
+from .plate_detection import PlateDetector
+from .plate_reader import PlateReader
+
+
+@dataclass
+class Track:
+    first_frame: int
+    last_frame: int
+    observations: int = 0
+    first_read: str = ""
+    votes: Counter = field(default_factory=Counter)
+
+    def observe(self, frame, text):
+        self.last_frame = frame
+        self.observations += 1
+        if text:
+            self.votes[text] += 1
+            if not self.first_read:
+                self.first_read = text
+
+    @property
+    def consensus(self):
+        # Counter preserves insertion order, so the earliest reading wins ties.
+        return self.votes.most_common(1)[0][0] if self.votes else ""
+
+
+def association_score(detection, high_threshold):
+    if detection.decision == "rejected":
+        # Weak candidates can bridge an existing track via ByteTrack's second pass.
+        below_high = np.nextafter(np.float32(high_threshold), np.float32(0))
+        return min(detection.confidence, below_high)
+    return max(detection.confidence, high_threshold)
+
+
+def track_video(source, output, stride, detector, reader):
+    if stride < 1:
+        raise ValueError("stride must be a positive integer")
+    if output.exists():
+        raise FileExistsError(f"Choose a new output directory: {output}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as stack:
+        temp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=output.parent)))
+        stage = temp / "result"
+        stage.mkdir()
+        cap = cv2.VideoCapture(str(source))
+        stack.callback(cap.release)
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if not cap.isOpened() or not math.isfinite(fps) or fps <= 0:
+            raise ValueError(f"Cannot read video or source FPS: {source}")
+        args = IterableSimpleNamespace(**YAML.load(check_yaml("bytetrack.yaml")))
+        # A valid OCR confirmation can start a track even when YOLO confidence is low.
+        args.fuse_score = False
+        tracker = BYTETracker(args, frame_rate=fps / stride)
+        tracks = {}
+        video = None
+        frame_number = processed = 0
+        started = time.perf_counter()
+        with (stage / "observations.csv").open("w", newline="") as stream:
+            rows = csv.writer(stream)
+            rows.writerow(["frame", "track_id", "x1", "y1", "x2", "y2", "confidence", "decision", "text"])
+            while cap.grab():
+                if frame_number % stride == 0:
+                    ok, frame = cap.retrieve()
+                    if not ok:
+                        raise OSError(f"Cannot decode frame {frame_number}")
+                    if video is None:
+                        h, w = frame.shape[:2]
+                        video = cv2.VideoWriter(str(stage / "annotated.mp4"),
+                                                cv2.VideoWriter_fourcc(*"mp4v"), fps / stride, (w, h))
+                        if not video.isOpened():
+                            raise OSError("Could not open the annotated MP4 for writing")
+                        stack.callback(video.release)
+                    detections = detector.read(frame, reader)
+                    values = np.array([
+                        [*d.bbox, association_score(d, args.track_high_thresh), 0] for d in detections
+                    ], dtype=np.float32).reshape(-1, 6)
+                    boxes = Boxes(values, frame.shape[:2])
+                    for row in tracker.update(boxes):
+                        track_id, index = int(row[4]), int(row[-1])
+                        detection = detections[index]
+                        if track_id not in tracks:
+                            tracks[track_id] = Track(frame_number, frame_number)
+                        track = tracks[track_id]
+                        text = detection.text if detection.decision != "rejected" else ""
+                        track.observe(frame_number, text)
+                        coords = [round(v) for v in detection.bbox]
+                        rows.writerow([frame_number, track_id, *coords, round(detection.confidence, 4),
+                                       detection.decision, text])
+                        x, y, right, bottom = coords
+                        cv2.rectangle(frame, (x, y), (right, bottom), (40, 220, 80), 2)
+                        cv2.putText(frame, f"#{track_id} {track.consensus}", (x, max(18, y - 5)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.65, (40, 220, 80), 2, cv2.LINE_AA)
+                    video.write(frame)
+                    processed += 1
+                frame_number += 1
+        if not processed:
+            raise ValueError("The video has no decodable frames")
+        video.release()
+        elapsed = time.perf_counter() - started
+        with (stage / "tracks.csv").open("w", newline="") as stream:
+            rows = csv.writer(stream)
+            rows.writerow(["track_id", "first_frame", "last_frame", "observations", "reads", "first_read", "voted_text"])
+            for track_id, t in tracks.items():
+                rows.writerow([track_id, t.first_frame, t.last_frame, t.observations,
+                               sum(t.votes.values()), t.first_read, t.consensus])
+        metrics = dict(source_fps=fps, stride=stride, source_frames=frame_number, processed_frames=processed,
+                       track_count=len(tracks), elapsed_seconds=elapsed, processed_fps=processed / elapsed)
+        (stage / "run.json").write_text(json.dumps(metrics, indent=2) + "\n")
+        stage.rename(output)
+        return metrics
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--output", type=Path, required=True, help="New output directory")
+    parser.add_argument("--stride", type=int, default=1, help="Process every Nth source frame")
+    args = parser.parse_args()
+    metrics = track_video(args.source, args.output, args.stride, PlateDetector(),
+                          PlateReader("models/best_plate_ocr_model.pth"))
+    print(json.dumps(metrics, indent=2))
+
+
+if __name__ == "__main__":
+    main()

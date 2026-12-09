@@ -135,3 +135,17 @@ python -m scripts.evaluate_indian_pipeline --reader combined --detector compare 
 ```
 
 Use `--partition validation --audit-views` to reproduce the controlled color, scale and threshold checks. The image CLI defaults to the new pipeline for Indian plates. Pass `--detector baseline` to reproduce single-pass behavior.
+
+## Video tracking
+
+Run the tracker from the repository root on a constant-frame-rate video. It uses the same CCPD detector and Indian OCR ensemble as the image pipeline.
+
+```bash
+python -m scripts.track_plates traffic.mp4 --output results/traffic
+```
+
+The output directory contains a silent annotated MP4, one row per tracker ID in `tracks.csv`, per-frame boxes and readings in `observations.csv`, and measured throughput in `run.json`. Frame numbers start at zero. The `confidence` column records the raw detector score. Use a fresh output directory for each run.
+
+ByteTrack associates plate boxes by motion and overlap. A visually accepted or OCR-confirmed detection can start a new ID. An unconfirmed detection above ByteTrack’s low threshold can maintain an active track through its second association pass. Only accepted readings vote. The most frequent full string wins, with the earliest observation breaking a tie. The one-frame baseline uses the first nonempty reading for the same predicted ID. Processing every frame is the default. With `--stride 5`, the tracker processes every fifth frame and the output MP4 uses one fifth of the source frame rate.
+
+The [video pilot](evaluation/video/README.md) includes source clips, manual keyframe labels and evaluation commands. The six-epoch Indian CRNN candidate and fitted reader selector are available in the [Hugging Face experiment](https://huggingface.co/zenitsu09/indian-plate-ocr-model/tree/5af8c3073f2fb0864afd967e1dfd78c00e50a7fd/experiments/witvix-v3). The deployed reader uses the original Indian CRNN within the ensemble.
