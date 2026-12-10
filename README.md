@@ -36,6 +36,10 @@ Given the 85 labeled crops directly, the OCR ensemble read **72/85** exactly and
 
 On an external RideSafe-400 sample, the small-yellow tracker matched **0/302 annotated motorcycle plate boxes** across 72 labeled frame positions in three clips. The median reference plate was 16.4 pixels tall. [Video test protocol and per-clip results](BENCHMARKS.md#external-video-evaluation-on-ridesafe-400)
 
+On three additional held-out RideSafe clips, the experimental tiled mode matched **24/191** labeled plate boxes, including **2/156** below 20 pixels. The prior small-yellow mode matched 0/191 on these same clips. [Size breakdown and unmatched outputs](BENCHMARKS.md#results-on-the-preselected-clips)
+
+A zoomed-region experiment with the same CCPD weights raised small-plate matches to 10/156 on those development clips. On three fresh clips, both modes matched 0/113 small plates. The experiment remains benchmark-only. [Fresh-clip results and false detections](BENCHMARKS.md#sub-20-pixel-plates-on-fresh-clips)
+
 The road and rainy demo clips were used during development. Their before-and-after results document changes to the tracker. [Development comparison](evaluation/video/README.md#small-yellow-plate-recovery)
 
 ## Run from the command line

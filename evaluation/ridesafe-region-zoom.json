@@ -1,0 +1,456 @@
+{
+  "dataset": "RideSafe-400",
+  "release_url": "https://huggingface.co/datasets/pangjing/RideSafe-400/tree/658bb82cd21909201014cc8752c33135f0650183",
+  "official_test_partition_verified": false,
+  "held_out_selection": {
+    "revision": "658bb82cd21909201014cc8752c33135f0650183",
+    "video_archive": "videoset3_videos_part1.zip",
+    "annotation_archive": "videoset3_xml_annots_with_rider_motor_poly.zip",
+    "names": [
+      "20211111162135_0060",
+      "20220809140229_0060",
+      "20220809151403_0060"
+    ],
+    "window": "center 120 consecutive frames at stride 1",
+    "rule": "Sort the Set 3 part 1 video filenames, exclude captures within 10 minutes of any of the six earlier clips, then choose indices floor(N/8), floor(N/2), floor(7N/8). At each index advance cyclically to the first capture at least 10 minutes from earlier selections."
+  },
+  "protocol": "Center 120 consecutive lossless source frames per clip, stride 1, independent tracking state per arm and clip. Score all publisher-annotated positions including empty ones. Use maximum-cardinality one-to-one matching at IoU >= 0.50, across all sizes before counting reference heights < 20 source pixels. OCR counts exact frame observations. All baseline observations remain in the candidate output.",
+  "acceptance": "Any gain in matched reference boxes under 20 source pixels on fresh clips, with no increase in unmatched outputs on annotated frames. Per-clip scores and added outputs are reported.",
+  "detector_sha256": "8edad15edf8baed082678b17db6ff9ee3a9ef61aae82bc618516c727d66c5b69",
+  "code_sha256": {
+    "tiled_plate_detection.py": "d0a2812bada295520d6f2ebfa3a059174269aa8458bb8a45901e300679747429",
+    "region_plate_detection.py": "db3939c39adfaff559d05737f0fccc02347d50a78d2b827bdc493ba1df3c2e91",
+    "track_plates.py": "7aedd888f44612979b68927899625499f1b1cc8df0f668e1c36eb74191df0838",
+    "evaluate_ridesafe_regions.py": "c9159eea8fa8ecc228559e99cb5fc80192bacae8097d4d385cbf5528c5bcf4c9"
+  },
+  "frozen_candidate_sha256": "59b21db7bcc6fe3662e095e4734a1d60195dcfac4aa31bc345f8aec55b25c49a",
+  "implementation_note": "The released candidate also handles uniform images with no MSER regions. This does not change the detection rules or any scored frame.",
+  "software": {
+    "opencv-python": "4.12.0.88",
+    "ultralytics": "8.3.169",
+    "torch": "2.7.1",
+    "torchvision": "0.22.1",
+    "scipy": "1.16.0"
+  },
+  "development_proposal_audit": {
+    "clips": {
+      "20211125085940_0060": {
+        "small_observations": 74,
+        "small_median_height": 8.8699951171875,
+        "height_under_8": 23,
+        "height_8_to_12": 47,
+        "height_12_to_16": 4,
+        "height_16_to_20": 0,
+        "base_iou50": 0,
+        "tile_iou50": 0,
+        "union_iou10": 0,
+        "union_iou25": 0,
+        "union_iou50": 0
+      },
+      "20211125120945_0060": {
+        "small_observations": 10,
+        "small_median_height": 3.67999267578125,
+        "height_under_8": 10,
+        "height_8_to_12": 0,
+        "height_12_to_16": 0,
+        "height_16_to_20": 0,
+        "base_iou50": 0,
+        "tile_iou50": 0,
+        "union_iou10": 0,
+        "union_iou25": 0,
+        "union_iou50": 0
+      },
+      "20211125132906_0060": {
+        "small_observations": 72,
+        "small_median_height": 10.1849365234375,
+        "height_under_8": 7,
+        "height_8_to_12": 41,
+        "height_12_to_16": 18,
+        "height_16_to_20": 6,
+        "base_iou50": 0,
+        "tile_iou50": 5,
+        "union_iou10": 7,
+        "union_iou25": 6,
+        "union_iou50": 5
+      }
+    },
+    "totals": {
+      "small": 156,
+      "refs": 191,
+      "all_proposals": 5,
+      "loose_overlap": 7,
+      "tile_only": 5,
+      "base_only": 0,
+      "appearance_plus_base": 5,
+      "small_median_height": 9.094970703125,
+      "union_iou25": 6,
+      "height_under_8": 40,
+      "height_8_to_12": 88,
+      "height_12_to_16": 22,
+      "height_16_to_20": 6
+    },
+    "temporally_accepted_before_bytetrack": 4,
+    "temporal_trace_on_frames_with_strict_small_proposals": [
+      {
+        "name": "20211125132906_0060",
+        "source_frame": 705,
+        "raw_small": 1,
+        "accepted_small": 0
+      },
+      {
+        "name": "20211125132906_0060",
+        "source_frame": 710,
+        "raw_small": 1,
+        "accepted_small": 1
+      },
+      {
+        "name": "20211125132906_0060",
+        "source_frame": 715,
+        "raw_small": 1,
+        "accepted_small": 1
+      },
+      {
+        "name": "20211125132906_0060",
+        "source_frame": 740,
+        "raw_small": 1,
+        "accepted_small": 1
+      },
+      {
+        "name": "20211125132906_0060",
+        "source_frame": 745,
+        "raw_small": 1,
+        "accepted_small": 1
+      }
+    ]
+  },
+  "region_verification_audit": {
+    "dev": {
+      "clips": {
+        "20211125085940_0060": {
+          "small": 74,
+          "top_50_regions": 58,
+          "yolo_agrees_at_0035": 0,
+          "yolo_agrees_at_008": 0,
+          "yolo_agrees_at_018": 0
+        },
+        "20211125120945_0060": {
+          "small": 10,
+          "top_50_regions": 2,
+          "yolo_agrees_at_0035": 0,
+          "yolo_agrees_at_008": 0,
+          "yolo_agrees_at_018": 0
+        },
+        "20211125132906_0060": {
+          "small": 72,
+          "top_50_regions": 68,
+          "yolo_agrees_at_0035": 8,
+          "yolo_agrees_at_008": 7,
+          "yolo_agrees_at_018": 2
+        }
+      },
+      "totals": {
+        "small": 156,
+        "top_50_regions": 128,
+        "yolo_agrees_at_0035": 8,
+        "yolo_agrees_at_008": 7,
+        "yolo_agrees_at_018": 2,
+        "median_small_height_px": 9.094970703125
+      }
+    },
+    "fresh": {
+      "clips": {
+        "20211111162135_0060": {
+          "small": 54,
+          "top_50_regions": 37,
+          "yolo_agrees_at_0035": 0,
+          "yolo_agrees_at_008": 0,
+          "yolo_agrees_at_018": 0
+        },
+        "20220809140229_0060": {
+          "small": 6,
+          "top_50_regions": 2,
+          "yolo_agrees_at_0035": 0,
+          "yolo_agrees_at_008": 0,
+          "yolo_agrees_at_018": 0
+        },
+        "20220809151403_0060": {
+          "small": 53,
+          "top_50_regions": 43,
+          "yolo_agrees_at_0035": 0,
+          "yolo_agrees_at_008": 0,
+          "yolo_agrees_at_018": 0
+        }
+      },
+      "totals": {
+        "small": 113,
+        "top_50_regions": 82,
+        "yolo_agrees_at_0035": 0,
+        "yolo_agrees_at_008": 0,
+        "yolo_agrees_at_018": 0,
+        "median_small_height_px": 6.010009765625
+      }
+    }
+  },
+  "development": {
+    "clips": {
+      "20211125085940_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "813f5a800aa85c6d2b807c4d0be816483faa0fbb96e7cf08cc169aacb2d255a8",
+        "annotation_sha256": "367ffad270ad08ccafc64443205f053b1566ea5e62f6439a7d6920e8023b3d23",
+        "source_sha256": "abf5d4f3ddd3502747b2c27f5213a64e904d30a51c5d20ccfab3cdff323f85f1",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 98,
+          "matched_boxes": 21,
+          "tracker_boxes_on_annotated_frames": 42,
+          "readable_reference_boxes": 18,
+          "matched_and_read_exactly": 5,
+          "reference_boxes_under_20px": 74,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 21
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 98,
+          "matched_boxes": 21,
+          "tracker_boxes_on_annotated_frames": 42,
+          "readable_reference_boxes": 18,
+          "matched_and_read_exactly": 5,
+          "reference_boxes_under_20px": 74,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 21
+        },
+        "width": 2560,
+        "height": 1440,
+        "source_fps": 25.0
+      },
+      "20211125120945_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "aa1ed7b6fd8ed0f0c72279f3f2fe1d1fc55b4f8572d37b76daa029b968f849ba",
+        "annotation_sha256": "21920bccf7fce15716985e8735ea156e805aaec4a8d98a48ff102af3a0b6c1a6",
+        "source_sha256": "4d9e30b75c6b92d320d566bf23c7a2fc0c25dc815613fda245f1cb6ca6186e7a",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 10,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 8,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 10,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 8
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 10,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 8,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 10,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 8
+        },
+        "width": 2560,
+        "height": 1440,
+        "source_fps": 25.0
+      },
+      "20211125132906_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "d56eb78160f9ba74bfb6d6b88030b1928eadecd4367ae902b449c6e7cd15fdbf",
+        "annotation_sha256": "e91592762b156947935a0b3c33eb232dd33ec3cc779e017c832c94635d7a5e25",
+        "source_sha256": "723cd9f25413df52ec9b2171bb6749c5e6ec5494cc47fa672ac5f29bb963d9cd",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 83,
+          "matched_boxes": 3,
+          "tracker_boxes_on_annotated_frames": 28,
+          "readable_reference_boxes": 5,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 72,
+          "matched_boxes_under_20px": 2,
+          "unmatched_outputs": 25
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 83,
+          "matched_boxes": 12,
+          "tracker_boxes_on_annotated_frames": 37,
+          "readable_reference_boxes": 5,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 72,
+          "matched_boxes_under_20px": 10,
+          "unmatched_outputs": 25
+        },
+        "width": 2560,
+        "height": 1440,
+        "source_fps": 25.0
+      }
+    },
+    "totals": {
+      "tiled": {
+        "annotated_frames": 72,
+        "reference_boxes": 191,
+        "matched_boxes": 24,
+        "tracker_boxes_on_annotated_frames": 78,
+        "readable_reference_boxes": 23,
+        "matched_and_read_exactly": 5,
+        "reference_boxes_under_20px": 156,
+        "matched_boxes_under_20px": 2,
+        "unmatched_outputs": 54
+      },
+      "tiled_plus_regions": {
+        "annotated_frames": 72,
+        "reference_boxes": 191,
+        "matched_boxes": 33,
+        "tracker_boxes_on_annotated_frames": 87,
+        "readable_reference_boxes": 23,
+        "matched_and_read_exactly": 5,
+        "reference_boxes_under_20px": 156,
+        "matched_boxes_under_20px": 10,
+        "unmatched_outputs": 54
+      }
+    }
+  },
+  "fresh": {
+    "clips": {
+      "20211111162135_0060": {
+        "first_source_frame": 840,
+        "processed_frames": 120,
+        "decoded_window_sha256": "62837b3d822b4a44d3960c90286bb8a64e29c5af4d82ef241bd4f4c8a1c7be1e",
+        "annotation_sha256": "b942a6f4fa0b00848394c6a6703f8016b6f02d5ca6441e55d77c98c3cef5f02f",
+        "source_sha256": "dc071b35c63797d2265fad9b3e46db8aaa1e01f9ed3f6e72a7ca54aed818132b",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 54,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 22,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 54,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 22
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 54,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 22,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 54,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 22
+        },
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 30.0
+      },
+      "20220809140229_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "3fc533229bec3f2d8bbcc8604673696d7167ec5e9eaaf50fed6b44ab85b9acb7",
+        "annotation_sha256": "7568b6d6dd87b95e9a15dfb070b46bd6d5107fc5b830787dffdcfa1fbe297854",
+        "source_sha256": "c43d41bd50b32d6408e2a63092004db9e311ea570b189034c8e60ab4dd330899",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 6,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 23,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 6,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 23
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 6,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 27,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 6,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 27
+        },
+        "width": 2560,
+        "height": 1440,
+        "source_fps": 25.0
+      },
+      "20220809151403_0060": {
+        "first_source_frame": 690,
+        "processed_frames": 120,
+        "decoded_window_sha256": "5057cbd61e3a1c522eb6650145f66eb2a1a6cea8f72365f568f62777ad46e9d7",
+        "annotation_sha256": "8b7bcd3f3e770a208d3a9052586a9a9ad78f98c9a9c86b1dbaea13e2a36537f7",
+        "source_sha256": "4803f38c705eb97aa2d2788e68f451bc5f5600b8a3b72665d67083ae837422ab",
+        "tiled": {
+          "annotated_frames": 24,
+          "reference_boxes": 58,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 63,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 53,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 63
+        },
+        "tiled_plus_regions": {
+          "annotated_frames": 24,
+          "reference_boxes": 58,
+          "matched_boxes": 0,
+          "tracker_boxes_on_annotated_frames": 63,
+          "readable_reference_boxes": 0,
+          "matched_and_read_exactly": 0,
+          "reference_boxes_under_20px": 53,
+          "matched_boxes_under_20px": 0,
+          "unmatched_outputs": 63
+        },
+        "width": 2560,
+        "height": 1440,
+        "source_fps": 25.0
+      }
+    },
+    "totals": {
+      "tiled": {
+        "annotated_frames": 72,
+        "reference_boxes": 118,
+        "matched_boxes": 0,
+        "tracker_boxes_on_annotated_frames": 108,
+        "readable_reference_boxes": 0,
+        "matched_and_read_exactly": 0,
+        "reference_boxes_under_20px": 113,
+        "matched_boxes_under_20px": 0,
+        "unmatched_outputs": 108
+      },
+      "tiled_plus_regions": {
+        "annotated_frames": 72,
+        "reference_boxes": 118,
+        "matched_boxes": 0,
+        "tracker_boxes_on_annotated_frames": 112,
+        "readable_reference_boxes": 0,
+        "matched_and_read_exactly": 0,
+        "reference_boxes_under_20px": 113,
+        "matched_boxes_under_20px": 0,
+        "unmatched_outputs": 112
+      }
+    }
+  },
+  "incremental_visual_review": {
+    "20220809140229_0060": {
+      "supplement_track": "R2138",
+      "observations": 4,
+      "visual_identification": "roadside sign text"
+    }
+  },
+  "duplicate_review": {
+    "clip": "20220809151403_0060",
+    "supplement_track": "R4",
+    "region_observations_on_labeled_frames": 23,
+    "added_after_duplicate_suppression": 0,
+    "visual_identification": "Passenger-car registration plate outside the motorcycle annotation scope"
+  }
+}

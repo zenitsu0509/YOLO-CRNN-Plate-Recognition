@@ -22,6 +22,7 @@ from ultralytics.utils.checks import check_yaml
 from .plate_detection import PlateDetector, yellow_background
 from .plate_reader import PlateReader
 from .reader_selection import COMMON_FORMAT
+from .tiled_plate_detection import TiledPlateRecovery
 
 
 @dataclass
@@ -98,7 +99,9 @@ def track_video(source, output, stride, detector, reader, *, mode="multiview", o
         # A valid OCR confirmation can start a track even when YOLO confidence is low.
         args.fuse_score = False
         tracker = BYTETracker(args, frame_rate=fps / stride)
-        history = YellowPlateHistory() if mode == "small-yellow" else None
+        tiled = TiledPlateRecovery() if mode == "tiled" else None
+        base_mode = "small-yellow" if tiled else mode
+        history = YellowPlateHistory() if base_mode == "small-yellow" else None
         tracks = {}
         video = None
         frame_number = processed = 0
@@ -118,9 +121,11 @@ def track_video(source, output, stride, detector, reader, *, mode="multiview", o
                         if not video.isOpened():
                             raise OSError("Could not open the annotated MP4 for writing")
                         stack.callback(video.release)
-                    detections = detector.read(frame, reader, mode)
+                    detections = detector.read(frame, reader, base_mode)
                     if history is not None:
                         history.confirm(frame, detections)
+                    if tiled is not None:
+                        detections = tiled.read(frame, detector, reader, detections)
                     values = np.array([
                         [*d.bbox, association_score(d, args.track_high_thresh), 0] for d in detections
                     ], dtype=np.float32).reshape(-1, 6)
@@ -167,12 +172,16 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("--output", type=Path, required=True, help="New output directory")
     parser.add_argument("--stride", type=int, default=1, help="Process every Nth source frame")
-    parser.add_argument("--small-yellow-plates", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--small-yellow-plates", action="store_true",
                         help="Use additional YOLO views and temporal confirmation for yellow registrations")
+    modes.add_argument("--tiled-plates", action="store_true",
+                       help="Experimental tiled detector for distant plates")
     args = parser.parse_args()
+    mode = "tiled" if args.tiled_plates else "small-yellow" if args.small_yellow_plates else "multiview"
     metrics = track_video(args.source, args.output, args.stride, PlateDetector(),
                           PlateReader("models/best_plate_ocr_model.pth"),
-                          mode="small-yellow" if args.small_yellow_plates else "multiview")
+                          mode=mode)
     print(json.dumps(metrics, indent=2))
 
 

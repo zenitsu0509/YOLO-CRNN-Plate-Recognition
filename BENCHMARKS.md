@@ -92,6 +92,72 @@ python -m scripts.evaluate_ridesafe_windows \
   --output results/ridesafe-windows.json
 ```
 
+## Why the RideSafe boxes were missed
+
+We traced the five-view detector on every annotated frame position in the original three windows. At the configured proposal thresholds, YOLO returned 71 boxes before the project’s color filter and cross-view merge. **None overlapped any of the 302 reference observations at even IoU 0.10.** After merging there were 30 proposals, of which two passed the single-frame acceptance checks. Neither matched a reference. The full tracker had six outputs on the annotated frames and zero matches at IoU 0.50. A separate five-view rescan at YOLO confidence 0.001 produced 811 raw boxes and still matched 0/302 at IoU 0.50. The missing localization starts upstream of OCR and tracking. [Stage audit](scripts/audit_ridesafe_proposals.py)
+
+In the original-color pass, a 2560-pixel-wide frame is resized to 640. The median 16.4-pixel-tall label therefore occupies about four pixels in that view. Only 15/302 reference boxes pass the existing yellow-background check. That check applies to the two supplementary views and to weak temporal proposals. The three ordinary views also failed to localize these plates.
+
+### Tiled detector experiment
+
+We kept the CCPD checkpoint and the OCR weights fixed. The experimental video mode reuses the small-yellow pipeline and scans overlapping tiles with the same YOLO model. At 2560 × 1440 it uses a 6-column by 4-row grid. A tile is approximately 503 × 425 pixels before the 640-pixel model resize. A 16-pixel-high source plate therefore occupies about 20 model pixels in a tile, compared with four on the original full-frame pass. It maps bright, low-saturation areas toward the blue background familiar to the CCPD detector and preserves dark-stroke detail in the transformed view. It checks candidate geometry and contrast in the original frame. A tile candidate needs either confidence ≥ 0.50 or overlap ≥ 0.35 with a plausible tile proposal from the preceding sampled frame. A predicted box can be localized even when the crop has no reliable transcription. OCR uses the original colors. [Tile inference](scripts/tiled_plate_detection.py)
+
+The original windows were used to develop this experiment. For evaluation, we fixed three separate video names from `videoset2_videos_part1.zip` before inspecting frames or labels. We sorted filenames, excluded capture times within ten minutes of the original clips, then selected across the list at the one-eighth, one-half and seven-eighths positions, also enforcing ten minutes between selections. Each method processed the same central 120 consecutive frames of each video. The decoded frame hashes and annotation hashes are recorded for both runs. The three windows are a project-held-out sample from the same release. Their membership in the publisher's official test partition is unverified.
+
+### Results on the preselected clips
+
+| Clip | Labeled boxes | Previous matches | Tiled matches | Tiled matches below 20 px | Output boxes, previous / tiled |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `20211125085940_0060` | 98 | 0 | 21 | 0/74 | 7 / 42 |
+| `20211125120945_0060` | 10 | 0 | 0 | 0/10 | 1 / 8 |
+| `20211125132906_0060` | 83 | 0 | 3 | 2/72 | 17 / 28 |
+| **Total** | **191** | **0** | **24** | **2/156** | **25 / 78** |
+
+On the held-out clips, localization recall was 0.0% for the previous mode and 12.6% for tiled inference at IoU ≥ 0.50. At heights of at least 20 pixels, the tiled pipeline matched 22/35 boxes. Exact end-to-end reads on frame annotations with complete registration text were 0/23 and 5/23, respectively. Unmatched outputs on annotated frames went from 25 to 54. The labels cover motorcycle plates. Unmatched outputs can include plates on other vehicle types. The tiled mode is opt-in because recall below 20 pixels remained 1.3%, unmatched outputs increased, and a full-size frame requires up to 24 extra detector inputs.
+
+On rerunning the original development windows, tiled inference matched 1/302 boxes, including 1/208 below 20 pixels, and produced 88 outputs on annotated frames. The previous mode had zero matches and six outputs. Counts refer to repeated frame observations. [Per-clip results, hashes and audit](evaluation/ridesafe-small-plates.json)
+
+To run this experimental mode on a local video, use `python -m scripts.track_plates traffic.mp4 --tiled-plates --output results/traffic-tiles` with a fresh output directory. To reproduce the audit, use the original Set 1 directories. For the held-out comparison, use the Set 2 video part and the corresponding Set 2 XML archive. Each argument should point to the folder containing the MP4s or XMLs.
+
+```bash
+mkdir -p results
+python -m scripts.audit_ridesafe_proposals --videos /path/to/videoset1_videos_part1 \
+  --annotations /path/to/videoset1_xml_annots_with_rider_motor_poly --output results/ridesafe-audit.json
+for mode in small-yellow tiled; do
+  python -m scripts.evaluate_ridesafe_windows --cohort held-out --detector "$mode" \
+    --videos /path/to/videoset2_videos_part1 --annotations /path/to/videoset2_xml_annots_with_rider_motor_poly \
+    --output "results/ridesafe-held-out-$mode.json"
+done
+```
+
+## Sub-20-pixel plates on fresh clips
+
+The tiled tracker found **2/156** small motorcycle plate observations on its earlier Set 2 sample. The median small plate was **9.1 source pixels** tall, equivalent to about 2.3 pixels in the ordinary 640-wide full-frame input. The five full-frame views yielded zero matching proposals at IoU ≥ 0.50. Combining them with all tile proposals yielded five matches at IoU ≥ 0.50, six at IoU ≥ 0.25 and seven at IoU ≥ 0.10. The single-frame tile appearance check retained all five strict matches. Four of the five remained eligible to start tracks after temporal confirmation. ByteTrack emitted two matching observations. In 151 of the 156 cases, neither proposal path supplied a box at the scoring threshold.
+
+We evaluated an additional search over bright regions detected by OpenCV MSER. It ranks up to 50 regions per frame using local contrast, character-scale edges and nearby red pixels. The same frozen CCPD model examines zoomed original-color crops. The branch needs two confirmations on the same region within 12 frame intervals and current-frame pixel support before adding a box. It preserves all tiled outputs, suppresses overlapping additions and leaves new transcriptions empty. On the three Set 2 development clips it increased small matches from **2/156 to 10/156**, with **54 unmatched outputs** in both runs. All eight additional small matches came from one predicted track in one clip. All-size matches rose from 24/191 to 33/191. Both runs read 5/23 text-labeled observations exactly.
+
+Before testing, we selected three new capture times from Set 3 by filename and froze the candidate settings. Each capture is at least ten minutes from the other selections and the six earlier clips. We processed the center 120 consecutive frames of each clip, reset tracking at each window and scored all 72 annotated frame positions, including empty frames. An observation counts once per annotated frame at one-to-one IoU ≥ 0.50. Plate height comes from the source annotation. These windows form a project holdout. Membership in an official publisher test split is unverified.
+
+| Fresh clip | References under 20 px | Tiled small matches | With zoom | All-size matches, tiled / with zoom | Unmatched outputs, tiled / with zoom |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `20211111162135_0060` | 54 | 0 | 0 | 0 / 0 | 22 / 22 |
+| `20220809140229_0060` | 6 | 0 | 0 | 0 / 0 | 23 / 27 |
+| `20220809151403_0060` | 53 | 0 | 0 | 0 / 0 | 63 / 63 |
+| **Total** | 113 | 0 | 0 | 0 / 0 | 108 / 112 |
+
+The fresh clips contain 113 small observations out of 118 motorcycle plate boxes. The median small plate was 6.0 pixels tall. The region shortlist covered 82/113 small observations at IoU ≥ 0.50. On the labeled frames, YOLO verified zero of those regions even at the 0.035 proposal threshold. Small-plate recall was 0/113 with tiled inference and 0/113 with the supplement. The fresh windows contain no complete registration strings eligible for exact-read scoring.
+
+Unmatched outputs rose from 108 to 112. All four additional boxes belonged to one roadside sign. A separate candidate followed a real passenger-car plate on 23 labeled frames. The tiled tracker already covered it and duplicate suppression removed all 23 additions. The supplement failed the fresh-clip acceptance criterion and is available in the benchmark evaluator only. [Per-clip results, proposal audits and hashes](evaluation/ridesafe-region-zoom.json) · [Region detector](scripts/region_plate_detection.py)
+
+Use the corresponding Set 2 directories with `--cohort development --audit-proposals` to replay the diagnosis. The paired Set 3 test runs from the repository root.
+
+```bash
+python -m scripts.evaluate_ridesafe_regions --cohort fresh --audit-proposals \
+  --videos /path/to/videoset3_videos_part1 \
+  --annotations /path/to/videoset3_xml_annots_with_rider_motor_poly \
+  --output results/ridesafe-region-zoom.json
+```
+
 ## Development video comparisons
 
 Two distinct clips have manually labeled keyframes. A reference track counts as found if any labeled box matches at IoU ≥ 0.50. The evaluator assigns predicted IDs to reference tracks one-to-one for transcription scoring. The denominator includes every readable reference, including missed tracks. Distant vehicles outside the annotations are unscored. [Keyframe labels, sources and evaluator commands](evaluation/video/README.md)

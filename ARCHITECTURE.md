@@ -56,6 +56,10 @@ For distant commercial vehicles, the video CLI and Gradio offer an optional smal
 
 A weak candidate with detector confidence ≥ 0.05, a yellow background and OCR showing a letter and at least two digits can gain the `temporal` decision. It must overlap an eligible proposal from the preceding sampled frame at IoU ≥ 0.35. Only common-format readings from these temporally confirmed boxes vote. The history resets on an empty set of eligible boxes and at the start of every video. [Paired video evaluation](evaluation/video/README.md#small-yellow-plate-recovery)
 
+The experimental video CLI option `--tiled-plates` adds overlapping, color-transformed tiles to the small-yellow path. It maps each tile detection back to source coordinates, suppresses duplicates at tile boundaries and uses adjacent-frame evidence for weak boxes. Each clip has its own tile history. [Tiled implementation](scripts/tiled_plate_detection.py) · [Held-out evaluation](BENCHMARKS.md#results-on-the-preselected-clips)
+
+The small-plate benchmark also evaluates a region-zoom branch. MSER locates reflective patches in the source frame. The CCPD model verifies enlarged crops, and the evaluator adds a box only after repeated confirmation and a duplicate check against the tiled tracker. This branch runs in the paired evaluator. [Fresh-clip benchmark](BENCHMARKS.md#sub-20-pixel-plates-on-fresh-clips)
+
 | Output file | Contents |
 | --- | --- |
 | `annotated.mp4` | Silent video with boxes, IDs and the leading reading at each sampled frame. |
